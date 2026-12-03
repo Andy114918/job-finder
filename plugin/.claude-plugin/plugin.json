@@ -2,7 +2,7 @@
   "name": "job-finder",
   "version": "0.1.0",
   "description": "Find fresh US job postings (C2C boards + company career sites) that match your resume, skip ones you already applied to, and prepare tailored applications and recruiter emails with your approval.",
-  "author": { "name": "job-finder contributors" },
+  "author": { "name": "Anirudh Edupuganti", "url": "https://github.com/Andy114918" },
   "license": "MIT",
   "keywords": ["jobs", "job search", "c2c", "resume", "mcp"]
 }
