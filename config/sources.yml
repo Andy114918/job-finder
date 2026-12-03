@@ -16,9 +16,11 @@ c2c_boards:
   - name: corptocorp
     base_url: https://corptocorp.org
     max_pages: 10
-  - name: recruut
-    base_url: https://www.recruut.com
-    max_pages: 10
+  # recruut.com: its feed times out from GitHub Actions servers (Dec 2026), so it is off.
+  # Re-enable if that changes.
+  # - name: recruut
+  #   base_url: https://www.recruut.com
+  #   max_pages: 10
 
 # Company career boards (Greenhouse / Lever / Ashby). Only tech roles in the US are kept.
 companies_file: companies.yml

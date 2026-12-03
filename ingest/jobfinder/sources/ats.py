@@ -11,7 +11,7 @@ from typing import Iterable
 
 from ..http import HttpLike
 from ..models import Job, ats_employment_type, families_for
-from ..text import html_to_text, us_location
+from ..text import html_to_text, is_remote, us_location
 
 
 def _parse_iso(value: str | None) -> datetime | None:
@@ -28,8 +28,11 @@ def _keep(title: str, location: str, us: bool | None, posted: datetime | None, s
           tech_only: bool) -> bool:
     if posted is None or posted < since:
         return False
-    # Company boards list jobs worldwide; keep only those that clearly say US.
-    if us is not True:
+    # Company boards list jobs worldwide: drop clear non-US places, and unknown places unless the
+    # job is remote/distributed with no country named (those usually include the US).
+    if us is False:
+        return False
+    if us is None and not (is_remote(location) or "distributed" in location.lower() or not location.strip()):
         return False
     if tech_only and families_for(title) == ["other"]:
         return False

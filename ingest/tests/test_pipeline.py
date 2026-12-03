@@ -114,4 +114,4 @@ def test_company_board_jobs_have_no_recruiter_email_and_must_be_us(http):
     for j in jobs:
         if j.source_kind == "ats":
             assert j.recruiter_email is None
-            assert j.us is True
+            assert j.us is not False

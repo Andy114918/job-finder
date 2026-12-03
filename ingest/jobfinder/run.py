@@ -25,7 +25,14 @@ def load_previous_c2c(http: HttpLike, previous_feed_url: str | None, local_state
         data = http.get_json(previous_feed_url.rstrip("/") + "/state/c2c_jobs.json")
     if not isinstance(data, list):
         return []
-    return [Job.from_dict(d) for d in data]
+    # Recompute derived fields (keys, flags, families...) with the current code, so a
+    # rule change applies to posts parsed by older runs too. Raw fields are kept as-is.
+    jobs = []
+    for d in data:
+        for derived in ("keys", "simhash", "families", "visa_flags", "summary", "cluster_id"):
+            d.pop(derived, None)
+        jobs.append(Job.from_dict(d).enrich())
+    return jobs
 
 
 def collect(config: dict, http: HttpLike, *, now: datetime, previous: list[Job]) -> tuple[list[Job], dict[str, int]]:
