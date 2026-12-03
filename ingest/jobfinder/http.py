@@ -14,7 +14,7 @@ class HttpLike(Protocol):
 
 
 class Http:
-    def __init__(self, user_agent: str, min_interval: float = 1.0, timeout: float = 20.0):
+    def __init__(self, user_agent: str, min_interval: float = 1.0, timeout: float = 45.0):
         self.session = requests.Session()
         self.session.headers["User-Agent"] = user_agent
         self.min_interval = min_interval

@@ -110,9 +110,18 @@ _US_WORDS_RE = re.compile(r"\b(united states|usa|u\.s\.a?\.?|us)\b", re.I)
 _STATE_ABBR_RE = re.compile(r"(?:,|\s)\s*([A-Z]{2})\b")
 _REMOTE_RE = re.compile(r"\b(remote|telecommute|work from home|wfh|anywhere)\b", re.I)
 _NON_US_HINT_RE = re.compile(
-    r"\b(canada|india|uk|united kingdom|london|toronto|vancouver|germany|berlin|ireland|dublin|"
-    r"mexico|brazil|singapore|australia|sydney|netherlands|amsterdam|france|paris|spain|poland|"
-    r"japan|tokyo|philippines|emea|apac|latam|europe)\b",
+    r"\b(canada|india|uk|united kingdom|england|scotland|wales|ireland|germany|france|spain|portugal|italy|"
+    r"netherlands|belgium|luxembourg|switzerland|austria|poland|czech|czechia|hungary|romania|bulgaria|greece|"
+    r"croatia|serbia|slovakia|slovenia|estonia|latvia|lithuania|ukraine|turkey|israel|norway|sweden|denmark|"
+    r"finland|iceland|mexico|brazil|argentina|chile|colombia|peru|uruguay|costa rica|japan|korea|china|"
+    r"hong kong|taiwan|singapore|malaysia|indonesia|philippines|vietnam|thailand|australia|new zealand|"
+    r"pakistan|bangladesh|sri lanka|uae|united arab emirates|dubai|saudi|qatar|egypt|nigeria|kenya|"
+    r"south africa|emea|apac|latam|europe|"
+    r"london|dublin|berlin|munich|paris|amsterdam|zurich|geneva|stockholm|copenhagen|oslo|helsinki|warsaw|"
+    r"krakow|prague|budapest|vienna|brussels|lisbon|madrid|barcelona|milan|tel aviv|toronto|vancouver|"
+    r"montreal|ottawa|calgary|bangalore|bengaluru|hyderabad|pune|chennai|mumbai|delhi|noida|gurgaon|"
+    r"gurugram|sao paulo|são paulo|mexico city|bogota|buenos aires|santiago|tokyo|seoul|beijing|shanghai|"
+    r"shenzhen|taipei|manila|jakarta|kuala lumpur|bangkok|sydney|melbourne|auckland)\b",
     re.I,
 )
 
@@ -250,8 +259,7 @@ TECH_TERMS = [
     "mysql", "sql server", "t-sql", "pl/sql", "mongodb", "cassandra", "dynamodb", "cosmos db",
     "elasticsearch", "redis", "graphql", "microservices", "spring boot", "salesforce", "servicenow",
     "sap", "etl", "elt", "data modeling", "data warehouse", "lakehouse", "delta lake", "iceberg",
-    "unity catalog", "ci/cd", "devops", "linux", "ansible", "celonis", "hipaa", "fhir", "hl7",
-    "healthcare", "claims", "banking", "insurance", "pharma", "retail", "telecom", "mcp",
+    "unity catalog", "ci/cd", "devops", "linux", "ansible", "celonis", "hipaa", "fhir", "hl7", "mcp",
 ]
 _TECH_RES = [(t, re.compile(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])")) for t in TECH_TERMS]
 

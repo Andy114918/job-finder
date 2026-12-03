@@ -99,7 +99,7 @@ export class JobFinderService {
 		await this.ready();
 		const job = await this.feed.job(jobId);
 		if (!job) return { error: `No job ${jobId} in the feed (it may have aged out of the window).` };
-		const applied = matchApplied({ kh: job.keys.map(keyHash), cl: job.cluster_id, sh: job.simhash }, await store.loadAppliedIndex(this.db));
+		const applied = matchApplied({ id: job.id, kh: job.keys.map(keyHash), cl: job.cluster_id, sh: job.simhash }, await store.loadAppliedIndex(this.db));
 		const { description, keys: _k, simhash: _s, families: _f, summary: _sum, ...fields } = job;
 		return {
 			...fields,
@@ -115,7 +115,7 @@ export class JobFinderService {
 			const job = await this.feed.job(j.job_id);
 			if (job) {
 				return {
-					kh: job.keys.map(keyHash), cl: job.cluster_id, sh: job.simhash,
+					id: job.id, kh: job.keys.map(keyHash), cl: job.cluster_id, sh: job.simhash,
 					fields: { company: job.client || job.company, title: job.title, location: job.location, url: job.url,
 						recruiter_email: job.recruiter_email, source: job.source, job_id: job.id },
 				};
@@ -123,7 +123,7 @@ export class JobFinderService {
 		}
 		const keys = makeKeys({ url: j.url, title: j.title, company: j.company, location: j.location, recruiter_email: j.recruiter_email });
 		return {
-			kh: keys.map(keyHash), cl: null, sh: simhash(j.description),
+			id: null, kh: keys.map(keyHash), cl: null, sh: simhash(j.description),
 			fields: { company: j.company, title: j.title, location: j.location, url: j.url, recruiter_email: j.recruiter_email,
 				source: "manual", job_id: j.job_id ?? null },
 		};

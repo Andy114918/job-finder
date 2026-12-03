@@ -58,10 +58,21 @@ export interface AppliedIndex {
 	/** (band * 256 + byte) -> indexes into sims. With 8 bands of 8 bits, two hashes within
 	 * 7 bits must share a whole band, so 8 lookups find every near match. */
 	bands: Map<number, number[]>;
+	/** application id -> the job id it was logged with (when it came from the feed). */
+	jobOf: Map<number, string>;
 }
 
 export function emptyAppliedIndex(): AppliedIndex {
-	return { byKey: new Map(), byCluster: new Map(), sims: [], bands: new Map() };
+	return { byKey: new Map(), byCluster: new Map(), sims: [], bands: new Map(), jobOf: new Map() };
+}
+
+/** "greenhouse:stripe" for company-board job ids ("greenhouse:stripe:123"), else null. */
+export function atsBoard(jobId: string | null | undefined): string | null {
+	if (!jobId) return null;
+	const parts = jobId.split(":");
+	return parts.length >= 3 && (parts[0] === "greenhouse" || parts[0] === "lever" || parts[0] === "ashby")
+		? `${parts[0]}:${parts[1]}`
+		: null;
 }
 
 function splitHash(sh: string): [number, number] | null {
@@ -103,16 +114,27 @@ const KEY_REASON: Record<string, string> = {
 };
 
 export function matchApplied(
-	target: { kh: string[]; cl?: string | null; sh?: string | null },
+	target: { id?: string | null; kh: string[]; cl?: string | null; sh?: string | null },
 	applied: AppliedIndex,
 ): { application_id: number; reason: string } | null {
+	// Two different postings on the same company board are separate openings: only an exact
+	// match (same link / same post) counts between them, never title, city or description.
+	const board = atsBoard(target.id);
+	const separate = (appId: number) => {
+		if (!board) return false;
+		const other = applied.jobOf.get(appId);
+		return !!other && other !== target.id && atsBoard(other) === board;
+	};
 	for (const k of target.kh) {
 		const id = applied.byKey.get(k);
-		if (id !== undefined) return { application_id: id, reason: KEY_REASON[k[0]] ?? "same job" };
+		if (id === undefined) continue;
+		const exact = k[0] === "u" || k[0] === "p";
+		if (!exact && separate(id)) continue;
+		return { application_id: id, reason: KEY_REASON[k[0]] ?? "same job" };
 	}
 	if (target.cl) {
 		const id = applied.byCluster.get(target.cl);
-		if (id !== undefined) return { application_id: id, reason: "same requirement reposted by another vendor" };
+		if (id !== undefined && !separate(id)) return { application_id: id, reason: "same requirement reposted by another vendor" };
 	}
 	if (target.sh && applied.sims.length) {
 		const parts = splitHash(target.sh);
@@ -123,7 +145,7 @@ export function matchApplied(
 				if (!bucket) continue;
 				for (const i of bucket) {
 					const s = applied.sims[i];
-					if (popcount32((s.hi ^ hi) >>> 0) + popcount32((s.lo ^ lo) >>> 0) <= SIMHASH_MAX_DISTANCE) {
+					if (popcount32((s.hi ^ hi) >>> 0) + popcount32((s.lo ^ lo) >>> 0) <= SIMHASH_MAX_DISTANCE && !separate(s.id)) {
 						return { application_id: s.id, reason: "near-identical job description" };
 					}
 				}

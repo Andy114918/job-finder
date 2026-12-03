@@ -59,7 +59,7 @@ def test_simhash_groups_reposts_and_separates_different_jobs():
 
 
 def test_make_keys():
-    keys = make_keys(url="https://www.x.org/job/a/?utm=1", title="Sr. Data Engineer - Remote",
+    keys = make_keys(url="https://www.x.org/job/a/?utm_source=1&gh_src=z", title="Sr. Data Engineer - Remote",
                      company="Alpha Staffing LLC", location="Remote", recruiter_email="R@Alpha.example",
                      source="x", native_id="9")
     assert keys == [
@@ -93,3 +93,26 @@ def test_key_hash_keeps_type_letter():
     h = key_hash("rt:recruiter@x.example|data engineer")
     assert h.startswith("r:") and len(h) == 18
     assert key_hash("rt:recruiter@x.example|data engineer") == h
+
+
+def test_normalize_url_keeps_job_ids_in_the_query():
+    a = normalize_url("https://instacart.careers/job/?gh_jid=8439830")
+    b = normalize_url("https://instacart.careers/job/?gh_jid=8439829")
+    assert a == "instacart.careers/job?gh_jid=8439830" and a != b
+    assert normalize_url("https://x.io/jobs?gh_jid=5&gh_jid=5&utm_source=li&t=1") == "x.io/jobs?gh_jid=5"
+
+
+def test_employment_type_does_not_confuse_internal_with_intern():
+    from jobfinder.models import ats_employment_type, employment_type
+
+    assert employment_type("Staff+ Software Engineer, Internal Tooling Platform") == "unknown"
+    assert employment_type("Software Engineering Intern, Summer 2027") == "internship"
+    assert ats_employment_type("Senior Software Engineer", None, "We work with international teams and contractors.") == "full_time"
+    assert ats_employment_type("Data Engineer", None, "This is a 6-month contract role.") == "contract"
+    assert ats_employment_type("Analyst", "Contract", "") == "contract"
+
+
+def test_us_location_knows_more_countries():
+    for loc in ["Israel", "Switzerland", "Romania", "Portugal", "Norway", "Greece", "Bengaluru"]:
+        assert T.us_location(loc) is False, loc
+    assert T.us_location("Georgia") is True  # the US state wins

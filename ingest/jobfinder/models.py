@@ -40,17 +40,39 @@ def families_for(title: str) -> list[str]:
 EMPLOYMENT_TYPES = ("full_time", "contract", "part_time", "internship", "unknown")
 
 
+_INTERN_RE = re.compile(r"\bintern(s|ship|ships)?\b", re.I)
+_CONTRACT_RE = re.compile(
+    r"\b(contract|contractor|c2c|corp[- ]to[- ]corp|1099|temporary|temp|freelance|cth|contract[- ]to[- ]hire)\b", re.I)
+_PART_TIME_RE = re.compile(r"\bpart[- ]?time\b", re.I)
+_FULL_TIME_RE = re.compile(r"\b(full[- ]?time|fulltime|regular|permanent|salaried|fte)\b", re.I)
+# In a long company job description, only explicit statements count as "this is a contract job".
+_CONTRACT_STATEMENT_RE = re.compile(
+    r"\b(this is an?|is an?)\s+(\d+[- ]month\s+)?(contract|temporary|fixed[- ]term)\s+(role|position|assignment|opportunity)"
+    r"|\bcontract[- ]to[- ]hire\b|\bfixed[- ]term contract\b", re.I)
+
+
 def employment_type(*hints: str | None) -> str:
-    joined = " ".join(h for h in hints if h).lower()
-    if re.search(r"intern", joined):
+    """Classify from short hints (a title, an ATS 'commitment' field, a C2C post's opening)."""
+    joined = " ".join(h for h in hints if h)
+    if _INTERN_RE.search(joined):
         return "internship"
-    if re.search(r"contract|c2c|corp[- ]to|1099|temporary|temp\b|freelance|cth", joined):
+    if _CONTRACT_RE.search(joined):
         return "contract"
-    if re.search(r"part[- ]?time", joined):
+    if _PART_TIME_RE.search(joined):
         return "part_time"
-    if re.search(r"full[- ]?time|fulltime|regular|permanent|salary|fte", joined):
+    if _FULL_TIME_RE.search(joined):
         return "full_time"
     return "unknown"
+
+
+def ats_employment_type(title: str, commitment: str | None, description: str) -> str:
+    """Company career boards: decide from title + commitment, then explicit wording; default full-time."""
+    t = employment_type(title, commitment)
+    if t != "unknown":
+        return t
+    if _CONTRACT_STATEMENT_RE.search(description or ""):
+        return "contract"
+    return "full_time"
 
 
 _CLIENT_RE = re.compile(
@@ -111,7 +133,9 @@ class Job:
             self.remote = T.is_remote(self.location, self.title) or None
         if self.us is None:
             self.us = T.us_location(self.location)
-        if self.recruiter_email is None:
+        if self.recruiter_email is None and self.source_kind == "c2c_board":
+            # On company career boards, emails in the description are HR/accessibility
+            # contacts, not recruiters to cold-email, so only C2C posts get one.
             emails = T.extract_emails(self.description)
             self.recruiter_email = emails[0] if emails else None
         if self.rate_min is None:

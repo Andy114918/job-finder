@@ -88,3 +88,30 @@ def test_next_run_reuses_parsed_posts_without_refetching(tmp_path, http):
     assert stats2["c2cx"] == 0
     assert not [u for u in http2.calls if "/job/" in u], "post pages must not be fetched again"
     assert {j.id for j in jobs2} == {j.id for j in jobs}
+
+
+def test_same_company_board_postings_are_never_merged():
+    from jobfinder.models import Job
+
+    def gh(native, title="Senior Software Engineer", desc="x " * 10):
+        return Job(id=f"greenhouse:{native}", source="greenhouse", source_kind="ats", native_id=native, title=title,
+                   company="Reddit", location="New York City, NY", url=f"https://boards.example/jobs/{native}",
+                   posted_at="2026-12-02T00:00:00+00:00", description=desc).enrich()
+
+    template = ("Reddit is a community of communities. We are hiring engineers to build the platform. "
+                "You will design services, write code, review designs and mentor others. ") * 3
+    a, b = gh("reddit:1", desc=template), gh("reddit:2", desc=template + " Ads team.")
+    other = Job(id="corptocorp:9", source="corptocorp", source_kind="c2c_board", native_id="9",
+                title="Senior Software Engineer", company="Reddit", location="New York City, NY",
+                url="https://c2c.example/job/9", posted_at="2026-12-02T00:00:00+00:00", description=template).enrich()
+    assign_clusters([a, b, other])
+    assert a.cluster_id != b.cluster_id  # two openings on Reddit's own board
+    assert other.cluster_id in (a.cluster_id, b.cluster_id)  # a vendor repost still joins one of them
+
+
+def test_company_board_jobs_have_no_recruiter_email_and_must_be_us(http):
+    jobs, _ = collect(CONFIG, http, now=NOW, previous=[])
+    for j in jobs:
+        if j.source_kind == "ats":
+            assert j.recruiter_email is None
+            assert j.us is True

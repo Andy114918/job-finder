@@ -82,6 +82,10 @@ export function cityKey(location: string | null | undefined): string {
 	return first.split(/\s+/).filter((w) => w && !CITY_DROP.has(w)).join(" ").trim();
 }
 
+// Click-tracking query parameters. Everything else is kept: many career sites put the
+// job id in the query (?gh_jid=8439830). Must match _TRACKING_PARAMS in fingerprint.py.
+const TRACKING_PARAMS = new Set(["t", "gh_src", "source", "src", "ref", "referrer", "lever-source", "lever-origin", "trk", "s"]);
+
 export function normalizeUrl(url: string | null | undefined): string {
 	if (!url) return "";
 	let u: URL;
@@ -94,7 +98,14 @@ export function normalizeUrl(url: string | null | undefined): string {
 	let host = u.host.toLowerCase();
 	if (host.startsWith("www.")) host = host.slice(4);
 	const path = u.pathname.replace(/\/+$/, "").toLowerCase();
-	return `${host}${path}`;
+	const params = new Set<string>();
+	for (const [k, v] of u.searchParams) {
+		const key = k.toLowerCase();
+		if (TRACKING_PARAMS.has(key) || key.startsWith("utm_")) continue;
+		params.add(`${key}=${v.toLowerCase()}`);
+	}
+	const query = [...params].sort().join("&");
+	return `${host}${path}${query ? "?" + query : ""}`;
 }
 
 /**

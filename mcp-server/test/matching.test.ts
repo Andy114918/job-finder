@@ -56,3 +56,19 @@ describe("title matching", () => {
 		expect(run(rows, p).sort()).toEqual(["chi", "il", "rem"]);
 	});
 });
+
+describe("already-applied matching", () => {
+	it("treats two openings on one company board as different jobs, but catches vendor reposts", async () => {
+		const { addSim, matchApplied } = await import("../src/search");
+		const applied = emptyAppliedIndex();
+		applied.byKey.set("c:same-company-title-city", 1);
+		applied.jobOf.set(1, "greenhouse:reddit:100");
+		addSim(applied, "0123456789abcdef", 1);
+		// Another opening on Reddit's own board with the same title/city/template: not a duplicate.
+		expect(matchApplied({ id: "greenhouse:reddit:200", kh: ["c:same-company-title-city"], sh: "0123456789abcdee" }, applied)).toBeNull();
+		// The same opening, or a vendor's repost of it: duplicate.
+		expect(matchApplied({ id: "greenhouse:reddit:100", kh: ["c:same-company-title-city"] }, applied)?.application_id).toBe(1);
+		expect(matchApplied({ id: "corptocorp:9", kh: ["c:same-company-title-city"] }, applied)?.reason).toMatch(/same company/);
+		expect(matchApplied({ id: "corptocorp:9", kh: [], sh: "0123456789abcdee" }, applied)?.reason).toMatch(/description/);
+	});
+});

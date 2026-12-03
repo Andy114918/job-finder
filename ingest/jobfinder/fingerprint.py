@@ -19,7 +19,7 @@ test vectors in shared/fingerprint_vectors.json keep the two in sync.
 from __future__ import annotations
 
 import re
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 from .text import city_key, normalize_company, normalize_title
 
@@ -30,6 +30,11 @@ _TOKEN_RE = re.compile(r"[a-z0-9]+")
 _FNV_OFFSET = 0xCBF29CE484222325
 _FNV_PRIME = 0x100000001B3
 _MASK64 = (1 << 64) - 1
+
+
+# Query parameters that only track where a click came from. Everything else is kept,
+# because many career sites put the job id in the query (e.g. ?gh_jid=8439830).
+_TRACKING_PARAMS = {"t", "gh_src", "source", "src", "ref", "referrer", "lever-source", "lever-origin", "trk", "s"}
 
 
 def normalize_url(url: str | None) -> str:
@@ -45,7 +50,12 @@ def normalize_url(url: str | None) -> str:
     if host.startswith("www."):
         host = host[4:]
     path = parts.path.rstrip("/").lower()
-    return f"{host}{path}"
+    params = sorted({
+        f"{k.lower()}={v.lower()}"
+        for k, v in parse_qsl(parts.query, keep_blank_values=True)
+        if k.lower() not in _TRACKING_PARAMS and not k.lower().startswith("utm_")
+    })
+    return f"{host}{path}" + (("?" + "&".join(params)) if params else "")
 
 
 def fnv1a64(data: bytes) -> int:

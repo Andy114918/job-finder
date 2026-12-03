@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from typing import Iterable
 
 from ..http import HttpLike
-from ..models import Job, employment_type, families_for
+from ..models import Job, ats_employment_type, families_for
 from ..text import html_to_text, us_location
 
 
@@ -28,7 +28,8 @@ def _keep(title: str, location: str, us: bool | None, posted: datetime | None, s
           tech_only: bool) -> bool:
     if posted is None or posted < since:
         return False
-    if us is False:
+    # Company boards list jobs worldwide; keep only those that clearly say US.
+    if us is not True:
         return False
     if tech_only and families_for(title) == ["other"]:
         return False
@@ -60,7 +61,7 @@ def greenhouse(http: HttpLike, company: dict, *, since: datetime, tech_only: boo
             url=j.get("absolute_url", ""),
             posted_at=posted.astimezone(timezone.utc).isoformat(),
             description=desc,
-            employment_type=employment_type(title, desc[:800]),
+            employment_type=ats_employment_type(title, None, desc),
             us=us,
         ).enrich()
 
@@ -99,7 +100,7 @@ def lever(http: HttpLike, company: dict, *, since: datetime, tech_only: bool = T
             apply_url=j.get("applyUrl", ""),
             posted_at=posted.isoformat(),
             description=desc,
-            employment_type=employment_type(cats.get("commitment"), title),
+            employment_type=ats_employment_type(title, cats.get("commitment"), desc),
             remote=(j.get("workplaceType") == "remote") or None,
             us=us,
             salary=salary,

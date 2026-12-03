@@ -57,10 +57,11 @@ export async function loadAppliedIndex(db: D1Database): Promise<AppliedIndex> {
 	const idx = emptyAppliedIndex();
 	const [keys, apps] = await db.batch([
 		db.prepare("SELECT k.key AS key, k.app_id AS id FROM app_keys k JOIN applications a ON a.id = k.app_id WHERE a.status != 'withdrawn'"),
-		db.prepare("SELECT id, cluster_id, simhash FROM applications WHERE status != 'withdrawn'"),
+		db.prepare("SELECT id, cluster_id, simhash, job_id FROM applications WHERE status != 'withdrawn'"),
 	]);
 	for (const r of keys.results as { key: string; id: number }[]) idx.byKey.set(r.key, r.id);
-	for (const r of apps.results as { id: number; cluster_id: string | null; simhash: string | null }[]) {
+	for (const r of apps.results as { id: number; cluster_id: string | null; simhash: string | null; job_id: string | null }[]) {
+		if (r.job_id) idx.jobOf.set(r.id, r.job_id);
 		if (r.cluster_id) idx.byCluster.set(r.cluster_id, r.id);
 		if (r.simhash) addSim(idx, r.simhash, r.id);
 	}

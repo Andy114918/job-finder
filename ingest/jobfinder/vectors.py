@@ -31,6 +31,10 @@ URLS = [
     "https://job-boards.greenhouse.io/gitlab/jobs/8771512002",
     "HTTPS://Jobs.Lever.co/Palantir/abc-123/",
     "not a url",
+    "https://instacart.careers/job/?gh_jid=8439830",
+    "https://jobs.elastic.co/jobs?gh_jid=8438486&gh_jid=8438486",
+    "https://boards.greenhouse.io/robinhood/jobs/8406591?t=gh_src=&gh_jid=8406591&utm_source=x",
+    "https://jobs.dropbox.com/listing/8427989?gh_jid=8427989&Source=LinkedIn",
 ]
 TEXTS = [
     "short text",

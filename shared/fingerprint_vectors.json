@@ -105,6 +105,22 @@
     {
       "in": "not a url",
       "out": ""
+    },
+    {
+      "in": "https://instacart.careers/job/?gh_jid=8439830",
+      "out": "instacart.careers/job?gh_jid=8439830"
+    },
+    {
+      "in": "https://jobs.elastic.co/jobs?gh_jid=8438486&gh_jid=8438486",
+      "out": "jobs.elastic.co/jobs?gh_jid=8438486"
+    },
+    {
+      "in": "https://boards.greenhouse.io/robinhood/jobs/8406591?t=gh_src=&gh_jid=8406591&utm_source=x",
+      "out": "boards.greenhouse.io/robinhood/jobs/8406591?gh_jid=8406591"
+    },
+    {
+      "in": "https://jobs.dropbox.com/listing/8427989?gh_jid=8427989&Source=LinkedIn",
+      "out": "jobs.dropbox.com/listing/8427989?gh_jid=8427989"
     }
   ],
   "simhash": [
