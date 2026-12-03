@@ -17,7 +17,7 @@ from typing import Iterable
 from urllib.parse import unquote
 
 from ..http import HttpLike
-from ..models import Job
+from ..models import Job, employment_type
 from ..text import extract_emails, html_to_text
 
 _JSONLD_RE = re.compile(r'<script[^>]+type="application/ld\+json"[^>]*>(.*?)</script>', re.S | re.I)
@@ -159,7 +159,8 @@ class WPJobBoard:
                     posted_at=posted,
                     description=details.get("description", "") or html_to_text(it.get("description", "")),
                     apply_url=details.get("apply_url", ""),
-                    employment_type="contract" if "contract" in it.get("job_type", "").lower() else "unknown",
+                    # The board's own label ("Contract", "Full Time"); falls back to the post text.
+                    employment_type=employment_type(it.get("job_type")),
                     recruiter_email=details.get("email"),
                     email_subject=details.get("email_subject"),
                 ).enrich()
