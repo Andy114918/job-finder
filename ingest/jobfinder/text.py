@@ -235,3 +235,29 @@ def hourly_rate(text: str | None) -> tuple[float | None, float | None]:
 def summary(text: str, limit: int = 280) -> str:
     one_line = " ".join(text.split())
     return one_line if len(one_line) <= limit else one_line[: limit - 1].rsplit(" ", 1)[0] + "…"
+
+
+# Tech terms detected in the full description and shipped in the search index as `sk`.
+# Matching skills against these is cheaper and more complete than scanning a summary.
+TECH_TERMS = [
+    "python", "java", "scala", "sql", "pyspark", "spark", "databricks", "snowflake", "airflow", "dbt",
+    "kafka", "flink", "aws", "azure", "gcp", "glue", "redshift", "bigquery", "s3", "lambda", "emr",
+    "synapse", "data factory", "adf", "informatica", "talend", "ssis", "ssrs", "hadoop", "hive",
+    "kubernetes", "docker", "terraform", "jenkins", "github actions", "react", "angular", "node.js",
+    ".net", "c#", "golang", "rust", "typescript", "javascript", "llm", "rag", "langchain", "langgraph",
+    "crewai", "openai", "bedrock", "sagemaker", "vertex ai", "pytorch", "tensorflow", "scikit-learn",
+    "pandas", "numpy", "mlflow", "mlops", "power bi", "tableau", "looker", "oracle", "postgresql",
+    "mysql", "sql server", "t-sql", "pl/sql", "mongodb", "cassandra", "dynamodb", "cosmos db",
+    "elasticsearch", "redis", "graphql", "microservices", "spring boot", "salesforce", "servicenow",
+    "sap", "etl", "elt", "data modeling", "data warehouse", "lakehouse", "delta lake", "iceberg",
+    "unity catalog", "ci/cd", "devops", "linux", "ansible", "celonis", "hipaa", "fhir", "hl7",
+    "healthcare", "claims", "banking", "insurance", "pharma", "retail", "telecom", "mcp",
+]
+_TECH_RES = [(t, re.compile(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])")) for t in TECH_TERMS]
+
+
+def tech_terms(text: str | None, limit: int = 20) -> list[str]:
+    if not text:
+        return []
+    low = text.lower()
+    return [t for t, rx in _TECH_RES if t in low and rx.search(low)][:limit]

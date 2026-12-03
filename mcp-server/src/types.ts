@@ -6,6 +6,8 @@ export type EmploymentType = "full_time" | "contract" | "part_time" | "internshi
 export interface IndexRow {
 	id: string;
 	title: string;
+	/** normalize_title(title), precomputed by the pipeline so search doesn't redo it per row. */
+	nt?: string;
 	company: string;
 	client: string | null;
 	location: string;
@@ -22,9 +24,11 @@ export interface IndexRow {
 	source: string;
 	fam: string[];
 	cl: string;
-	keys: string[];
+	/** Hashed fingerprint keys, "<type letter>:<16 hex>" (see keyHash). */
+	kh: string[];
 	sh: string;
-	sum: string;
+	/** Tech terms found in the full description (lowercase). */
+	sk: string[];
 }
 
 /** Full record in jobs/<bucket>.json. Mirrors the Python Job dataclass. */

@@ -4,7 +4,7 @@
  * No Cloudflare APIs here, so it runs the same in tests.
  */
 
-import { hamming, normalizeTitle, SIMHASH_MAX_DISTANCE } from "./fingerprint";
+import { normalizeTitle, SIMHASH_MAX_DISTANCE } from "./fingerprint";
 import type { FeedMeta, IndexRow, Profile, VisaStatus } from "./types";
 
 // Same role families as ingest/jobfinder/models.py FAMILIES.
@@ -53,36 +53,80 @@ export function isoDay(d: Date): string {
 export interface AppliedIndex {
 	byKey: Map<string, number>;
 	byCluster: Map<string, number>;
-	sims: { sh: string; id: number }[];
+	/** SimHashes of past applications, pre-split into two 32-bit halves. */
+	sims: { hi: number; lo: number; id: number }[];
+	/** (band * 256 + byte) -> indexes into sims. With 8 bands of 8 bits, two hashes within
+	 * 7 bits must share a whole band, so 8 lookups find every near match. */
+	bands: Map<number, number[]>;
 }
 
 export function emptyAppliedIndex(): AppliedIndex {
-	return { byKey: new Map(), byCluster: new Map(), sims: [] };
+	return { byKey: new Map(), byCluster: new Map(), sims: [], bands: new Map() };
+}
+
+function splitHash(sh: string): [number, number] | null {
+	if (!sh || sh.length !== 16) return null;
+	const hi = parseInt(sh.slice(0, 8), 16);
+	const lo = parseInt(sh.slice(8), 16);
+	return Number.isFinite(hi) && Number.isFinite(lo) ? [hi >>> 0, lo >>> 0] : null;
+}
+
+/** Band b (0 = most significant byte of the hex string) of a split hash. */
+function bandByte(hi: number, lo: number, b: number): number {
+	return b < 4 ? (hi >>> (24 - 8 * b)) & 0xff : (lo >>> (24 - 8 * (b - 4))) & 0xff;
+}
+
+export function addSim(idx: AppliedIndex, sh: string, id: number): void {
+	const parts = splitHash(sh);
+	if (!parts) return;
+	const [hi, lo] = parts;
+	const i = idx.sims.push({ hi, lo, id }) - 1;
+	for (let b = 0; b < 8; b++) {
+		const k = b * 256 + bandByte(hi, lo, b);
+		const list = idx.bands.get(k);
+		if (list) list.push(i);
+		else idx.bands.set(k, [i]);
+	}
+}
+
+function popcount32(x: number): number {
+	x = x - ((x >>> 1) & 0x55555555);
+	x = (x & 0x33333333) + ((x >>> 2) & 0x33333333);
+	return (((x + (x >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
 }
 
 const KEY_REASON: Record<string, string> = {
-	url: "same posting link",
-	post: "same posting",
-	rt: "same recruiter and role",
-	ctl: "same company/client, role and city",
+	u: "same posting link",
+	p: "same posting",
+	r: "same recruiter and role",
+	c: "same company/client, role and city",
 };
 
 export function matchApplied(
-	target: { keys: string[]; cl?: string | null; sh?: string | null },
+	target: { kh: string[]; cl?: string | null; sh?: string | null },
 	applied: AppliedIndex,
 ): { application_id: number; reason: string } | null {
-	for (const k of target.keys) {
+	for (const k of target.kh) {
 		const id = applied.byKey.get(k);
-		if (id !== undefined) return { application_id: id, reason: KEY_REASON[k.split(":", 1)[0]] ?? "same job" };
+		if (id !== undefined) return { application_id: id, reason: KEY_REASON[k[0]] ?? "same job" };
 	}
 	if (target.cl) {
 		const id = applied.byCluster.get(target.cl);
 		if (id !== undefined) return { application_id: id, reason: "same requirement reposted by another vendor" };
 	}
-	if (target.sh) {
-		for (const s of applied.sims) {
-			if (hamming(s.sh, target.sh) <= SIMHASH_MAX_DISTANCE) {
-				return { application_id: s.id, reason: "near-identical job description" };
+	if (target.sh && applied.sims.length) {
+		const parts = splitHash(target.sh);
+		if (parts) {
+			const [hi, lo] = parts;
+			for (let b = 0; b < 8; b++) {
+				const bucket = applied.bands.get(b * 256 + bandByte(hi, lo, b));
+				if (!bucket) continue;
+				for (const i of bucket) {
+					const s = applied.sims[i];
+					if (popcount32((s.hi ^ hi) >>> 0) + popcount32((s.lo ^ lo) >>> 0) <= SIMHASH_MAX_DISTANCE) {
+						return { application_id: s.id, reason: "near-identical job description" };
+					}
+				}
 			}
 		}
 	}
@@ -142,20 +186,52 @@ export interface SearchResult {
 	dropped: Record<string, number>;
 }
 
-function words(s: string): Set<string> {
-	return new Set(normalizeTitle(s).split(" ").filter(Boolean));
+// Title words that don't change what the job is, and words that mean the same role.
+const SENIORITY = new Set(["senior", "junior", "lead", "principal", "staff", "ii", "iii", "iv", "i", "level", "mid", "associate"]);
+const SYNONYM: Record<string, string> = { developer: "engineer", programmer: "engineer", engineering: "engineer", ml: "machine-learning" };
+
+function roleWords(normalized: string): string[] {
+	const out: string[] = [];
+	for (const w of normalized.split(" ")) {
+		if (!w || SENIORITY.has(w)) continue;
+		out.push(SYNONYM[w] ?? w);
+	}
+	return out;
 }
 
-function locationMatches(row: IndexRow, prefs: string[]): boolean {
-	const loc = (row.location || "").toLowerCase();
-	for (const pref of prefs) {
+function words(s: string): Set<string> {
+	return new Set(roleWords(normalizeTitle(s)));
+}
+
+/** Share of a role's words needed to count as a title match without help from skills. */
+const STRONG_TITLE_MATCH = 0.67;
+
+type LocationMatcher = { city: string; state: RegExp | null };
+
+function compileLocations(prefs: string[]): LocationMatcher[] {
+	return prefs.map((pref) => {
 		const [cityRaw, stateRaw] = pref.split(",").map((p) => p.trim());
 		const city = (cityRaw || "").toLowerCase();
-		if (city && city.length > 2 && loc.includes(city)) return true;
 		const state = (stateRaw || (cityRaw && cityRaw.length === 2 ? cityRaw : "") || "").toUpperCase();
-		if (state.length === 2 && new RegExp(`(^|[\\s,(/])${state}($|[\\s,)/])`).test(row.location || "")) return true;
+		return {
+			city: city.length > 2 ? city : "",
+			state: /^[A-Z]{2}$/.test(state) ? new RegExp(`(^|[\\s,(/])${state}($|[\\s,)/])`) : null,
+		};
+	});
+}
+
+function locationMatches(row: IndexRow, matchers: LocationMatcher[]): boolean {
+	const raw = row.location || "";
+	const loc = raw.toLowerCase();
+	for (const m of matchers) {
+		if (m.city && loc.includes(m.city)) return true;
+		if (m.state && m.state.test(raw)) return true;
 	}
 	return false;
+}
+
+function escapeRe(s: string): string {
+	return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function isRemote(row: IndexRow): boolean {
@@ -167,6 +243,18 @@ function payText(row: IndexRow): string | null {
 	return row.salary;
 }
 
+interface Candidate {
+	row: IndexRow;
+	score: number;
+	titleScore: number;
+	skillHits: string[];
+	daysAgo: number;
+	visaOk: boolean;
+	remote: boolean;
+	applied: { application_id: number; reason: string } | null;
+	reposts: number;
+}
+
 export function searchRows(
 	rows: IndexRow[],
 	profile: Profile,
@@ -176,88 +264,110 @@ export function searchRows(
 ): SearchResult {
 	const dropped: Record<string, number> = {};
 	const drop = (r: string) => (dropped[r] = (dropped[r] ?? 0) + 1);
-	const cutoff = now.getTime() - opts.days * 86400_000;
+	const nowMs = now.getTime();
+	const cutoff = nowMs - opts.days * 86400_000;
 	const roleTexts = opts.query ? [opts.query] : profile.target_roles;
 	const roleWordSets = roleTexts.map(words).filter((s) => s.size > 0);
-	const skills = profile.skills.map((s) => s.toLowerCase()).filter(Boolean);
+	// The last word of a role is its type: "engineer", "analyst", "scientist", "architect"...
+	const roleHeads = new Set(roleTexts.map((r) => roleWords(normalizeTitle(r.split(/[,(/]/)[0])).pop()).filter(Boolean) as string[]);
+	const skills = profile.skills.map((s) => s.toLowerCase()).filter(Boolean)
+		.map((s) => ({ name: s, re: new RegExp(`(^|[^a-z0-9])${escapeRe(s)}([^a-z0-9]|$)`) }));
+	const locMatchers = compileLocations(profile.locations);
 	const excludes = profile.exclude_keywords.map((s) => s.toLowerCase()).filter(Boolean);
 	const blockers = new Set([
 		...(profile.visa_status ? VISA_BLOCKERS[profile.visa_status] : []),
 		...(profile.has_clearance ? [] : ["clearance_required"]),
 	]);
 	const wantTypes = new Set(opts.job_types?.length ? opts.job_types : profile.job_types);
-	const wantTerms = new Set(profile.contract_terms);
+	const wantTerms = new Set<string>(profile.contract_terms);
 
 	const seen = new Set<string>();
-	const byCluster = new Map<string, ResultRow>();
-	const results: ResultRow[] = [];
+	const byCluster = new Map<string, Candidate>();
+	const cands: Candidate[] = [];
 
 	for (const row of rows) {
 		if (seen.has(row.id)) continue; // a row can sit in several family shards
 		seen.add(row.id);
 
 		const posted = Date.parse(row.posted);
-		if (!Number.isFinite(posted) || posted < cutoff) { drop("older_than_window"); continue; }
+		if (!(posted >= cutoff)) { drop("older_than_window"); continue; }
 		if (row.us === false) { drop("outside_us"); continue; }
 		if (row.type !== "unknown" && wantTypes.size && !wantTypes.has(row.type)) { drop("job_type"); continue; }
-		if (row.type === "contract" && wantTerms.size) {
-			if (row.terms.includes("no_c2c") && wantTerms.has("c2c") && !wantTerms.has("w2")) { drop("contract_terms"); continue; }
-			if (row.terms.length && !row.terms.includes("no_c2c") && !row.terms.some((t) => wantTerms.has(t as never))) {
-				drop("contract_terms"); continue;
-			}
+		if (row.type === "contract" && wantTerms.size && row.terms.length) {
+			if (row.terms.includes("no_c2c")) {
+				if (wantTerms.has("c2c") && !wantTerms.has("w2")) { drop("contract_terms"); continue; }
+			} else if (!row.terms.some((t) => wantTerms.has(t))) { drop("contract_terms"); continue; }
 		}
-		const blocked = row.visa.find((f) => blockers.has(f));
+		let blocked: string | undefined;
+		for (const f of row.visa) if (blockers.has(f)) { blocked = f; break; }
 		if (blocked) { drop(`visa:${blocked}`); continue; }
 		const titleLow = row.title.toLowerCase();
-		if (excludes.some((x) => titleLow.includes(x))) { drop("excluded_keyword"); continue; }
-		const remote = isRemote(row);
-		if (opts.remote_only && !remote) { drop("not_remote"); continue; }
-		if (profile.locations.length && !profile.open_to_relocate && !(remote && profile.remote_ok)
-			&& !locationMatches(row, profile.locations)) { drop("location"); continue; }
-		if (row.rate && profile.min_hourly_rate && (row.rate[1] ?? row.rate[0]) < profile.min_hourly_rate) { drop("pay_below_minimum"); continue; }
+		if (excludes.length && excludes.some((x) => titleLow.includes(x))) { drop("excluded_keyword"); continue; }
 
-		// Title match against target roles (share of the role's words found in the title).
+		// Title match: share of a target role's words found in the title.
 		let titleScore = roleWordSets.length ? 0 : 0.5;
-		const tWords = words(row.title);
-		for (const rw of roleWordSets) {
-			let hit = 0;
-			for (const w of rw) if (tWords.has(w)) hit++;
-			titleScore = Math.max(titleScore, hit / rw.size);
+		let sameRoleType = false;
+		if (roleWordSets.length) {
+			const tWords = roleWords(row.nt ?? normalizeTitle(row.title));
+			sameRoleType = tWords.some((w) => roleHeads.has(w));
+			for (const rw of roleWordSets) {
+				let hit = 0;
+				for (const w of tWords) if (rw.has(w)) hit++;
+				if (hit / rw.size > titleScore) titleScore = Math.min(1, hit / rw.size);
+			}
 		}
 		if (titleScore < 0.5) { drop("role_mismatch"); continue; }
+		// A partial title match needs skill evidence: two of the user's skills when the role type
+		// matches ("Analytics Engineer" for "Data Engineer"), three when only the domain does ("Data Analyst").
+		const skillHits: string[] = [];
+		if (skills.length) {
+			const sk = row.sk ?? [];
+			for (const s of skills) if (sk.includes(s.name) || (titleLow.includes(s.name) && s.re.test(titleLow))) skillHits.push(s.name);
+		}
+		if (titleScore < STRONG_TITLE_MATCH && skillHits.length < (sameRoleType ? 2 : 3)) { drop("role_mismatch"); continue; }
 
-		const hay = `${titleLow} ${row.sum.toLowerCase()}`;
-		const skillHits = skills.filter((s) => new RegExp(`(^|[^a-z0-9])${s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(hay));
-		const daysAgo = Math.max(0, Math.floor((now.getTime() - posted) / 86400_000));
-		const visaOk = row.visa.includes("h1b_ok") || row.visa.includes("sponsorship_available");
-		const score = Math.round(
-			titleScore * 60 + Math.min(skillHits.length, 4) * 5 + Math.max(0, 10 - daysAgo) + (visaOk ? 5 : 0) + (payText(row) ? 5 : 0),
-		);
-		const why = [
-			`title ${Math.round(titleScore * 100)}% match`,
-			skillHits.length ? `skills: ${skillHits.slice(0, 4).join(", ")}` : "",
-			visaOk ? "visa: H-1B/sponsorship mentioned" : row.visa.length ? `visa notes: ${row.visa.join(", ")}` : "",
-			remote ? "remote" : "",
-		].filter(Boolean).join("; ");
+		const remote = isRemote(row);
+		if (opts.remote_only && !remote) { drop("not_remote"); continue; }
+		if (locMatchers.length && !profile.open_to_relocate && !(remote && profile.remote_ok)
+			&& !locationMatches(row, locMatchers)) { drop("location"); continue; }
+		if (row.rate && profile.min_hourly_rate && (row.rate[1] ?? row.rate[0]) < profile.min_hourly_rate) { drop("pay_below_minimum"); continue; }
 
-		const appliedMatch = matchApplied({ keys: row.keys, cl: row.cl, sh: row.sh }, applied);
+		const appliedMatch = matchApplied(row, applied);
 		if (appliedMatch && !opts.include_applied) { drop("already_applied"); continue; }
 
 		// One result per requirement group; count the other vendors' reposts.
 		const existing = row.cl ? byCluster.get(row.cl) : undefined;
 		if (existing) { existing.reposts++; drop("repost_of_same_requirement"); continue; }
 
-		const out: ResultRow = {
-			id: row.id, title: row.title, company: row.company, client: row.client, location: row.location,
-			remote: row.remote, type: row.type, terms: row.terms, visa: row.visa, posted: row.posted.slice(0, 10),
-			days_ago: daysAgo, pay: payText(row), recruiter_email: row.email, url: row.url, source: row.source,
-			score, why, reposts: 0,
-			...(appliedMatch ? { already_applied: appliedMatch } : {}),
-		};
-		if (row.cl) byCluster.set(row.cl, out);
-		results.push(out);
+		const daysAgo = Math.max(0, Math.floor((nowMs - posted) / 86400_000));
+		const visaOk = row.visa.includes("h1b_ok") || row.visa.includes("sponsorship_available");
+		const score = Math.round(
+			titleScore * 60 + Math.min(skillHits.length, 4) * 5 + Math.max(0, 10 - daysAgo) + (visaOk ? 5 : 0)
+			+ (row.rate || row.salary ? 5 : 0),
+		);
+		const c: Candidate = { row, score, titleScore, skillHits, daysAgo, visaOk, remote, applied: appliedMatch, reposts: 0 };
+		if (row.cl) byCluster.set(row.cl, c);
+		cands.push(c);
 	}
 
-	results.sort((a, b) => b.score - a.score || (a.posted < b.posted ? 1 : -1));
-	return { results: results.slice(0, opts.limit), matched: results.length, dropped };
+	cands.sort((a, b) => b.score - a.score || (a.row.posted < b.row.posted ? 1 : -1));
+	const results = cands.slice(0, opts.limit).map(toResult);
+	return { results, matched: cands.length, dropped };
+}
+
+function toResult(c: Candidate): ResultRow {
+	const r = c.row;
+	const why = [
+		`title ${Math.round(c.titleScore * 100)}% match`,
+		c.skillHits.length ? `skills: ${c.skillHits.slice(0, 4).join(", ")}` : "",
+		c.visaOk ? "visa: H-1B/sponsorship mentioned" : r.visa.length ? `visa notes: ${r.visa.join(", ")}` : "",
+		c.remote ? "remote" : "",
+	].filter(Boolean).join("; ");
+	return {
+		id: r.id, title: r.title, company: r.company, client: r.client, location: r.location,
+		remote: r.remote, type: r.type, terms: r.terms, visa: r.visa, posted: r.posted.slice(0, 10),
+		days_ago: c.daysAgo, pay: payText(r), recruiter_email: r.email, url: r.url, source: r.source,
+		score: c.score, why, reposts: c.reposts,
+		...(c.applied ? { already_applied: c.applied } : {}),
+	};
 }

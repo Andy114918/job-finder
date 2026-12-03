@@ -6,7 +6,7 @@ import re
 from dataclasses import asdict, dataclass, field
 
 from . import text as T
-from .fingerprint import make_keys, simhash
+from .fingerprint import key_hash, make_keys, simhash
 
 # Role families decide which index shards a job lands in. A job can be in more
 # than one family. The MCP server maps a user's target roles to families and
@@ -144,6 +144,7 @@ class Job:
         return {
             "id": self.id,
             "title": self.title,
+            "nt": T.normalize_title(self.title),
             "company": self.company,
             "client": self.client,
             "location": self.location,
@@ -160,7 +161,7 @@ class Job:
             "source": self.source,
             "fam": self.families,
             "cl": self.cluster_id,
-            "keys": self.keys,
+            "kh": [key_hash(k) for k in self.keys],
             "sh": self.simhash,
-            "sum": self.summary[:200],
+            "sk": T.tech_terms(f"{self.title}\n{self.description}"),
         }

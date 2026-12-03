@@ -79,3 +79,17 @@ def test_shared_vectors_are_current():
     """
     path = Path(__file__).resolve().parents[2] / "shared" / "fingerprint_vectors.json"
     assert json.loads(path.read_text(encoding="utf-8")) == json.loads(json.dumps(vectors.build()))
+
+
+def test_tech_terms_scan_whole_description():
+    terms = T.tech_terms("Build ELT in dbt + Snowflake; orchestrate with Airflow. Nice to have: Node.js, C#, SQL Server.")
+    assert terms == ["sql", "snowflake", "airflow", "dbt", "node.js", "c#", "sql server", "elt"]
+    assert T.tech_terms("Javascript only") == ["javascript"]  # "java" must not match inside "javascript"
+
+
+def test_key_hash_keeps_type_letter():
+    from jobfinder.fingerprint import key_hash
+
+    h = key_hash("rt:recruiter@x.example|data engineer")
+    assert h.startswith("r:") and len(h) == 18
+    assert key_hash("rt:recruiter@x.example|data engineer") == h

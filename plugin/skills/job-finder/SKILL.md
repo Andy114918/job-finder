@@ -38,8 +38,11 @@ Never ask for or store passwords, SSNs, bank details or ID numbers.
    same roles and window. For every result you plan to show from those boards, call
    `check_already_applied` with title, company, location, url (and description if you have it)
    and drop the ones that come back `already_applied: true`.
-3. Do **not** call `get_job_details` for every result. Summaries in the search rows are enough to rank;
-   fetch details only for jobs the user picks. This keeps token use low.
+3. Do **not** call `get_job_details` for every result. Each row already has the title, company, pay,
+   visa notes and a `why` line (title match, matched skills); fetch details only for jobs the user
+   picks. This keeps token use low.
+4. If the response has a `note` about scanning only the newest postings, mention it and offer a
+   narrower search (fewer days or roles).
 
 ## 3. Show results
 

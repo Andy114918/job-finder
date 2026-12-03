@@ -145,13 +145,24 @@ The algorithm is implemented in Python (`ingest/jobfinder/fingerprint.py`) and T
 
 ---
 
+## Limits of the free setup
+
+- **CPU per search.** Cloudflare's free plan allows about 10 ms of CPU per request. With the starter
+  sources a 10-day search fits comfortably (a few ms). If you grow `companies.yml` to thousands of
+  companies, wide searches get close to the limit: the server scans at most the newest 3,000 postings
+  and says so. Narrower searches (fewer days or roles) or Cloudflare's paid Workers plan remove the limit.
+- **Feed freshness.** GitHub may delay scheduled runs at busy times, so "hourly" is approximate.
+- **Coverage.** Big companies on Workday or their own career sites are not in the feed yet. Use the
+  Indeed / Dice / ZipRecruiter connectors alongside it.
+- **Keyword rules.** Visa, contract-terms and pay detection are pattern-based. Read the posting before
+  relying on them.
+
 ## Safety and privacy
 
 - Your server only accepts your GitHub account (`OWNER_GITHUB_LOGIN`).
 - No passwords, SSNs, bank or ID numbers are requested or stored. Logins, CAPTCHAs and sensitive form fields stay with you.
 - Claude sends emails and submits applications only after you approve them.
 - Job descriptions are third-party text. The server labels them as untrusted, and the skills tell Claude never to follow instructions inside a posting (prompt-injection defense).
-- Visa and pay filters use keyword rules. They're a strong first pass, but read the posting before relying on them.
 
 ## Develop
 

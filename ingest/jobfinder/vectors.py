@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import sys
 
-from .fingerprint import make_keys, normalize_url, simhash
+from .fingerprint import key_hash, make_keys, normalize_url, simhash
 from .text import city_key, normalize_company, normalize_title
 
 TITLES = [
@@ -50,6 +50,11 @@ def build() -> dict:
         "city_key": [{"in": loc, "out": city_key(loc)} for loc in LOCATIONS],
         "normalize_url": [{"in": u, "out": normalize_url(u)} for u in URLS],
         "simhash": [{"in": t, "out": simhash(t)} for t in TEXTS],
+        "key_hash": [
+            {"in": k, "out": key_hash(k)}
+            for k in ["url:corptocorp.org/job/abc", "rt:recruiter@han.example|data engineer senior",
+                      "ctl:café|engineer|são paulo", "post:x:1"]
+        ],
         "make_keys": [
             {
                 "in": args,

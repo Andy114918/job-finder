@@ -121,6 +121,24 @@
       "out": "2cca281f7c511996"
     }
   ],
+  "key_hash": [
+    {
+      "in": "url:corptocorp.org/job/abc",
+      "out": "u:72aec3a3617c6f06"
+    },
+    {
+      "in": "rt:recruiter@han.example|data engineer senior",
+      "out": "r:722a7f826c6942be"
+    },
+    {
+      "in": "ctl:café|engineer|são paulo",
+      "out": "c:e463d2b29ed5bfce"
+    },
+    {
+      "in": "post:x:1",
+      "out": "p:8b9847ef37fee3ac"
+    }
+  ],
   "make_keys": [
     {
       "in": {

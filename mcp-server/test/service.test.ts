@@ -43,7 +43,7 @@ describe("job finder service", () => {
 	it("saves a profile and hides the resume text by default", async () => {
 		await svc.saveProfile({
 			target_roles: ["Data Engineer", "AI Engineer"],
-			skills: ["Snowflake", "Airflow", "Python", "SQL"],
+			skills: ["Snowflake", "Airflow", "Python", "SQL", "dbt"],
 			job_types: ["full_time", "contract"],
 			contract_terms: ["c2c", "w2"],
 			visa_status: "h1b",

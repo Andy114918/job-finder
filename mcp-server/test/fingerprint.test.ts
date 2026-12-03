@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cityKey, hamming, makeKeys, normalizeCompany, normalizeTitle, normalizeUrl, simhash } from "../src/fingerprint";
+import { cityKey, hamming, keyHash, makeKeys, normalizeCompany, normalizeTitle, normalizeUrl, simhash } from "../src/fingerprint";
 
 type Case = { in: any; out: any };
 const vectors: Record<string, Case[]> = JSON.parse(readFileSync(new URL("../../shared/fingerprint_vectors.json", import.meta.url), "utf-8"));
@@ -20,6 +20,9 @@ describe("fingerprints match the Python implementation", () => {
 	});
 	it.each(vectors.simhash)("simhash(%#)", ({ in: input, out }: Case) => {
 		expect(simhash(input)).toBe(out);
+	});
+	it.each(vectors.key_hash)("keyHash(%j)", ({ in: input, out }: Case) => {
+		expect(keyHash(input)).toBe(out);
 	});
 	it.each(vectors.make_keys)("makeKeys(%#)", ({ in: input, out }: Case) => {
 		expect(makeKeys(input)).toEqual(out);

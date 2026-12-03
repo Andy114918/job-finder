@@ -101,10 +101,12 @@ export function normalizeUrl(url: string | null | undefined): string {
  * FNV-1a 64-bit over ASCII bytes, kept as four 16-bit limbs (little-endian) so it
  * runs on plain numbers. Prime = 2^40 + 0x1B3.
  */
-function fnv1a64Limbs(s: string): [number, number, number, number] {
+function fnv1a64Limbs(s: string | Uint8Array): [number, number, number, number] {
 	let h0 = 0x2325, h1 = 0x8422, h2 = 0x9ce4, h3 = 0xcbf2; // 0xCBF29CE484222325
+	const bytes = typeof s !== "string";
 	for (let i = 0; i < s.length; i++) {
-		h0 ^= s.charCodeAt(i) & 0xff;
+		// Shingles are ASCII (tokens are [a-z0-9]), so charCodeAt equals the UTF-8 byte there.
+		h0 ^= bytes ? (s as Uint8Array)[i] : (s as string).charCodeAt(i) & 0xff;
 		// (h * 0x1B3) + (h << 40), keeping the low 64 bits.
 		let r0 = h0 * 0x1b3;
 		let r1 = h1 * 0x1b3;
@@ -176,4 +178,13 @@ export function makeKeys(i: KeyInput): string[] {
 	const employer = normalizeCompany(i.client) || normalizeCompany(i.company);
 	if (ntitle && employer) keys.push(`ctl:${employer}|${ntitle}|${cityKey(i.location)}`);
 	return keys;
+}
+
+const encoder = new TextEncoder();
+
+/** Compact index form of a key: "<type letter>:<16 hex FNV-1a 64 of the UTF-8 key>". */
+export function keyHash(key: string): string {
+	const limbs = fnv1a64Limbs(encoder.encode(key));
+	const hex = [limbs[3], limbs[2], limbs[1], limbs[0]].map((l) => l.toString(16).padStart(4, "0")).join("");
+	return `${key[0]}:${hex}`;
 }

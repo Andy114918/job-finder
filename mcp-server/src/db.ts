@@ -1,6 +1,6 @@
 /** D1 storage for the owner's profile and application tracker. */
 
-import { emptyAppliedIndex, type AppliedIndex } from "./search";
+import { addSim, emptyAppliedIndex, type AppliedIndex } from "./search";
 import { DEFAULT_PROFILE, type Application, type ApplicationStatus, type Profile } from "./types";
 
 const SCHEMA = [
@@ -62,7 +62,7 @@ export async function loadAppliedIndex(db: D1Database): Promise<AppliedIndex> {
 	for (const r of keys.results as { key: string; id: number }[]) idx.byKey.set(r.key, r.id);
 	for (const r of apps.results as { id: number; cluster_id: string | null; simhash: string | null }[]) {
 		if (r.cluster_id) idx.byCluster.set(r.cluster_id, r.id);
-		if (r.simhash) idx.sims.push({ sh: r.simhash, id: r.id });
+		if (r.simhash) addSim(idx, r.simhash, r.id);
 	}
 	return idx;
 }
@@ -81,6 +81,7 @@ export interface NewApplication {
 	cluster_id?: string | null;
 	simhash?: string | null;
 	source?: string | null;
+	/** Hashed fingerprint keys (keyHash), same form as the index's `kh`. */
 	keys: string[];
 }
 

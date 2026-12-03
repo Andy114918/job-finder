@@ -110,3 +110,13 @@ def make_keys(
     if ntitle and employer:
         keys.append(f"ctl:{employer}|{ntitle}|{city_key(location)}")
     return keys
+
+
+def key_hash(key: str) -> str:
+    """Compact form of a key for the search index: '<type letter>:<16 hex>'.
+
+    'rt:recruiter@x.com|data engineer' -> 'r:3f2a...'. The type letter keeps the
+    reason ("same recruiter and role") readable without shipping the whole key.
+    """
+    kind = key.split(":", 1)[0]
+    return f"{kind[0]}:{fnv1a64(key.encode('utf-8')):016x}"
