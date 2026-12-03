@@ -1,0 +1,28 @@
+/**
+ * Your private job-finder MCP server. Runs on Cloudflare Workers' free plan.
+ * KV and D1 have no ids on purpose: `wrangler deploy` (and the Deploy button)
+ * create them in your account automatically on the first deploy.
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "job-finder-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    // The URL Claude connects to. After your first deploy, set this to
+    // https://job-finder-mcp.<your-subdomain>.workers.dev/mcp and deploy again.
+    "MCP_RESOURCE": "http://localhost:8788/mcp",
+    // Only this GitHub username can sign in. Comma-separate to allow more than one.
+    "OWNER_GITHUB_LOGIN": "",
+    // The shared job feed published by the GitHub Action (a GitHub Pages URL).
+    "JOBS_FEED_URL": "https://OWNER.github.io/job-finder/"
+  },
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "job-finder" }],
+  "observability": { "enabled": true },
+  "dev": { "port": 8788 },
+  "secrets": {
+    "required": ["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "COOKIE_ENCRYPTION_KEY"]
+  }
+}

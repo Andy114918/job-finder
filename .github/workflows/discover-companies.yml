@@ -1,0 +1,31 @@
+name: Discover company boards
+
+# Run by hand: finds Greenhouse / Lever / Ashby boards in the Common Crawl index that
+# are not in config/companies.yml yet, checks they have open jobs, and uploads the list.
+# Review the file, then add the companies you want to config/companies.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "Common Crawl index pages per job-board host (more = more companies, slower)"
+        default: "1"
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r ingest/requirements.txt
+      - working-directory: ingest
+        run: python -m jobfinder.discover --companies ../config/companies.yml --pages "${{ inputs.pages }}" --validate --out ../new_companies.yml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: new-companies
+          path: new_companies.yml

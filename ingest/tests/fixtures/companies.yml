@@ -1,0 +1,4 @@
+- {name: Acme, ats: greenhouse, board: acme}
+- {name: Beta, ats: lever, board: beta}
+- {name: Gamma, ats: ashby, board: gamma}
+- {name: Gone, ats: lever, board: gone-company}

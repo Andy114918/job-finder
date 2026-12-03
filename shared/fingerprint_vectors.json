@@ -1,0 +1,173 @@
+{
+  "normalize_title": [
+    {
+      "in": "Senior Data Engineer- Remote (Healthcare domain must)",
+      "out": "data engineer senior"
+    },
+    {
+      "in": "Urgent Need: Sr. Data Engineer (Healthcare) :: Remote :: C2C",
+      "out": "data engineer senior"
+    },
+    {
+      "in": "Network Engineer with Devops :: Palo Alto CA (in person required )",
+      "out": "devops engineer network"
+    },
+    {
+      "in": "AI Lead / Developer",
+      "out": "ai developer lead"
+    },
+    {
+      "in": "Data Engineer Type : Contract Location: Charlotte, NC",
+      "out": "data engineer type"
+    },
+    {
+      "in": "Lead Data Engineer – Databricks & AWS",
+      "out": "data engineer lead"
+    },
+    {
+      "in": "Sr. Full Stack Developer",
+      "out": "developer full senior stack"
+    },
+    {
+      "in": ".NET Payment Engineer : Lisle, Illinois – Day 1 Onsite at customer location",
+      "out": "engineer net payment"
+    },
+    {
+      "in": "Full-stack Developer || C2C || Chicago",
+      "out": "developer full stack"
+    },
+    {
+      "in": "",
+      "out": ""
+    }
+  ],
+  "normalize_company": [
+    {
+      "in": "Han IT Staffing",
+      "out": "han it staffing"
+    },
+    {
+      "in": "Robotics Technologies LLC",
+      "out": "robotics"
+    },
+    {
+      "in": "The Acme Corporation",
+      "out": "acme"
+    },
+    {
+      "in": "Stripe, Inc.",
+      "out": "stripe"
+    },
+    {
+      "in": "",
+      "out": ""
+    }
+  ],
+  "city_key": [
+    {
+      "in": "Palo Alto, CA",
+      "out": "palo alto"
+    },
+    {
+      "in": "Remote",
+      "out": ""
+    },
+    {
+      "in": "Remote, United States",
+      "out": ""
+    },
+    {
+      "in": "New York, NY (Hybrid)",
+      "out": "new york"
+    },
+    {
+      "in": "Atlanta, GA / Frisco, TX",
+      "out": "atlanta"
+    },
+    {
+      "in": "",
+      "out": ""
+    }
+  ],
+  "normalize_url": [
+    {
+      "in": "https://www.corptocorp.org/job/abc/?utm_source=google_jobs_apply",
+      "out": "corptocorp.org/job/abc"
+    },
+    {
+      "in": "https://job-boards.greenhouse.io/gitlab/jobs/8771512002",
+      "out": "job-boards.greenhouse.io/gitlab/jobs/8771512002"
+    },
+    {
+      "in": "HTTPS://Jobs.Lever.co/Palantir/abc-123/",
+      "out": "jobs.lever.co/palantir/abc-123"
+    },
+    {
+      "in": "not a url",
+      "out": ""
+    }
+  ],
+  "simhash": [
+    {
+      "in": "short text",
+      "out": ""
+    },
+    {
+      "in": "We are seeking an experienced senior data engineer with strong expertise in data warehousing, ETL and ELT pipeline development, and cloud data platforms. You will work with large healthcare claims datasets and translate business requirements into scalable data models using Python, SQL, Snowflake and Airflow.",
+      "out": "5a6398788c59d4ea"
+    },
+    {
+      "in": "Café résumé — naïve façade: build Terraform modules for multi-cloud networking across AWS, Azure, GCP and OCI, automate IPAM, DNS and firewall changes with Python, and run GitHub Actions pipelines for infrastructure as code with peer reviews, testing and staged rollouts every single week.",
+      "out": "2cca281f7c511996"
+    }
+  ],
+  "make_keys": [
+    {
+      "in": {
+        "url": "https://www.corptocorp.org/job/abc/?utm_source=google_jobs_apply",
+        "title": "Senior Data Engineer- Remote (Healthcare domain must)",
+        "company": "Han IT Staffing",
+        "location": "Remote",
+        "recruiter_email": "Recruiter@Han.example",
+        "source": "corptocorp",
+        "native_id": "577945"
+      },
+      "out": [
+        "url:corptocorp.org/job/abc",
+        "post:corptocorp:577945",
+        "rt:recruiter@han.example|data engineer senior",
+        "ctl:han it staffing|data engineer senior|"
+      ]
+    },
+    {
+      "in": {
+        "title": "Network Engineer with Devops :: Palo Alto CA (in person required )",
+        "company": "Han IT Staffing",
+        "client": "Rubrik",
+        "location": "Palo Alto, CA"
+      },
+      "out": [
+        "ctl:rubrik|devops engineer network|palo alto"
+      ]
+    },
+    {
+      "in": {
+        "url": "https://job-boards.greenhouse.io/gitlab/jobs/8771512002",
+        "title": "Backend Engineer, GitLab Orbit",
+        "company": "GitLab",
+        "location": "Remote, United States"
+      },
+      "out": [
+        "url:job-boards.greenhouse.io/gitlab/jobs/8771512002",
+        "ctl:gitlab|backend engineer gitlab orbit|"
+      ]
+    },
+    {
+      "in": {
+        "title": "",
+        "company": "Acme"
+      },
+      "out": []
+    }
+  ]
+}

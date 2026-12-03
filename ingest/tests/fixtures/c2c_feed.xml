@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:job_listing="https://c2c.example">
+<channel><title>Example C2C</title>
+<item><title>Senior Data Engineer- Remote (Healthcare domain must)</title><link>https://c2c.example/job/senior-data-engineer-remote/</link>
+<pubDate>Wed, 02 Dec 2026 19:18:50 +0000</pubDate><guid isPermaLink="false">https://c2c.example/?post_type=job_listing&amp;p=1001</guid>
+<description><![CDATA[Senior Data Engineer Location: 100% telecommute &#8230;]]></description>
+<post-id xmlns="com-wordpress:feed-additions:1">1001</post-id><job_listing:location><![CDATA[Remote]]></job_listing:location>
+<job_listing:job_type><![CDATA[Contract]]></job_listing:job_type><job_listing:company><![CDATA[Alpha Staffing]]></job_listing:company></item>
+<item><title>Urgent Need: Sr. Data Engineer (Healthcare) :: Remote :: C2C</title><link>https://c2c.example/job/urgent-sr-data-engineer/</link>
+<pubDate>Thu, 03 Dec 2026 10:00:00 +0000</pubDate><guid isPermaLink="false">https://c2c.example/?post_type=job_listing&amp;p=1002</guid>
+<description><![CDATA[Hi, hope you are doing well &#8230;]]></description>
+<post-id xmlns="com-wordpress:feed-additions:1">1002</post-id><job_listing:location><![CDATA[Remote, USA]]></job_listing:location>
+<job_listing:job_type><![CDATA[Contract]]></job_listing:job_type><job_listing:company><![CDATA[Beta Consulting LLC]]></job_listing:company></item>
+<item><title>Network DevOps Engineer - Palo Alto CA (Locals F2F)</title><link>https://c2c.example/job/network-devops/</link>
+<pubDate>Thu, 03 Dec 2026 12:00:00 +0000</pubDate><guid isPermaLink="false">https://c2c.example/?post_type=job_listing&amp;p=1003</guid>
+<description><![CDATA[Network DevOps Engineer &#8230;]]></description>
+<post-id xmlns="com-wordpress:feed-additions:1">1003</post-id><job_listing:location><![CDATA[Palo Alto, CA]]></job_listing:location>
+<job_listing:job_type><![CDATA[Contract]]></job_listing:job_type><job_listing:company><![CDATA[Alpha Staffing]]></job_listing:company></item>
+<item><title>Old Java Developer</title><link>https://c2c.example/job/old-java/</link>
+<pubDate>Mon, 05 Oct 2026 12:00:00 +0000</pubDate><guid isPermaLink="false">https://c2c.example/?post_type=job_listing&amp;p=900</guid>
+<description><![CDATA[Old]]></description><post-id xmlns="com-wordpress:feed-additions:1">900</post-id>
+<job_listing:location><![CDATA[Austin, TX]]></job_listing:location><job_listing:company><![CDATA[Gamma]]></job_listing:company></item>
+</channel></rss>

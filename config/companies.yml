@@ -1,0 +1,43 @@
+# Company career boards to collect. `board` is the slug in the company's job URL:
+#   greenhouse: boards.greenhouse.io/<board>  or  job-boards.greenhouse.io/<board>
+#   lever:      jobs.lever.co/<board>
+#   ashby:      jobs.ashbyhq.com/<board>
+#
+# This is a starter list. Every run checks each board; ones that no longer exist are
+# logged as "no board" and skipped. Run `python -m jobfinder.discover` to find more,
+# or add a company here and open a pull request.
+
+# Greenhouse
+- {name: GitLab, ats: greenhouse, board: gitlab}
+- {name: Stripe, ats: greenhouse, board: stripe}
+- {name: Airbnb, ats: greenhouse, board: airbnb}
+- {name: Databricks, ats: greenhouse, board: databricks}
+- {name: Cloudflare, ats: greenhouse, board: cloudflare}
+- {name: Robinhood, ats: greenhouse, board: robinhood}
+- {name: Dropbox, ats: greenhouse, board: dropbox}
+- {name: Instacart, ats: greenhouse, board: instacart}
+- {name: Figma, ats: greenhouse, board: figma}
+- {name: Discord, ats: greenhouse, board: discord}
+- {name: Reddit, ats: greenhouse, board: reddit}
+- {name: Pinterest, ats: greenhouse, board: pinterest}
+- {name: Twilio, ats: greenhouse, board: twilio}
+- {name: Datadog, ats: greenhouse, board: datadog}
+- {name: MongoDB, ats: greenhouse, board: mongodb}
+- {name: Elastic, ats: greenhouse, board: elastic}
+- {name: Okta, ats: greenhouse, board: okta}
+- {name: Samsara, ats: greenhouse, board: samsara}
+- {name: Affirm, ats: greenhouse, board: affirm}
+- {name: Lyft, ats: greenhouse, board: lyft}
+- {name: Brex, ats: greenhouse, board: brex}
+- {name: Anthropic, ats: greenhouse, board: anthropic}
+
+# Lever
+- {name: Palantir, ats: lever, board: palantir}
+- {name: Spotify, ats: lever, board: spotify}
+
+# Ashby
+- {name: Ramp, ats: ashby, board: ramp}
+- {name: OpenAI, ats: ashby, board: openai}
+- {name: Notion, ats: ashby, board: notion}
+- {name: Linear, ats: ashby, board: linear}
+- {name: Supabase, ats: ashby, board: supabase}
