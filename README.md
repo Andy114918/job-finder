@@ -53,7 +53,7 @@ You need: a Claude plan, a free [Cloudflare](https://dash.cloudflare.com/sign-up
 ### 1. Deploy your private server (about 10 minutes)
 
 ```bash
-git clone https://github.com/OWNER/job-finder.git
+git clone https://github.com/Andy114918/job-finder.git
 cd job-finder/mcp-server
 npm install
 npx wrangler login
@@ -67,7 +67,7 @@ npx wrangler login
 3. Edit `mcp-server/wrangler.jsonc` → `vars`:
    - `MCP_RESOURCE`: `https://job-finder-mcp.<subdomain>.workers.dev/mcp`
    - `OWNER_GITHUB_LOGIN`: your GitHub username (only this account can sign in)
-   - `JOBS_FEED_URL`: the feed to use, e.g. `https://OWNER.github.io/job-finder/`
+   - `JOBS_FEED_URL`: the shared feed: `https://andy114918.github.io/job-finder/` (already set; change it only if you run your own feed)
 4. Add the secrets and deploy:
    ```bash
    npx wrangler secret put GITHUB_CLIENT_ID
@@ -103,7 +103,7 @@ Works from the Claude mobile app too. Only form filling needs your computer on.
 
 ## Run the feed (maintainers)
 
-1. Fork this repo. In `config/sources.yml`, replace `OWNER` in `user_agent` with your username.
+1. Fork this repo. In `config/sources.yml`, put your username in `user_agent`, and point `JOBS_FEED_URL` in `mcp-server/wrangler.jsonc` at your feed.
 2. **Settings → Pages → Source: GitHub Actions.**
 3. **Actions → Update job feed → Run workflow.** After it finishes, your feed is at `https://<you>.github.io/job-finder/meta.json`.
 4. It then runs hourly. `keepalive.yml` makes a small commit if the repo is quiet for 45 days, because GitHub pauses scheduled workflows after 60 days without activity.

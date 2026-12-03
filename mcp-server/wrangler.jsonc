@@ -16,7 +16,7 @@
     // Only this GitHub username can sign in. Comma-separate to allow more than one.
     "OWNER_GITHUB_LOGIN": "",
     // The shared job feed published by the GitHub Action (a GitHub Pages URL).
-    "JOBS_FEED_URL": "https://OWNER.github.io/job-finder/"
+    "JOBS_FEED_URL": "https://andy114918.github.io/job-finder/"
   },
   "kv_namespaces": [{ "binding": "OAUTH_KV" }],
   "d1_databases": [{ "binding": "DB", "database_name": "job-finder" }],

@@ -3,8 +3,8 @@
 # Keep this many days of postings in the feed. The MCP server defaults to the last 10.
 window_days: 30
 
-# Identify the crawler honestly. Replace OWNER with your GitHub username.
-user_agent: "job-finder-feed/0.1 (+https://github.com/OWNER/job-finder)"
+# Identify the crawler honestly. Forks: put your own GitHub username here.
+user_agent: "job-finder-feed/0.1 (+https://github.com/Andy114918/job-finder)"
 
 # Seconds between requests to the same host.
 min_interval_seconds: 1.0
