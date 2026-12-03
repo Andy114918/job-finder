@@ -48,56 +48,103 @@ The server never sends Claude whole job descriptions during a search. It filters
 
 ## Use it (job seekers)
 
-You need: a Claude plan, a free [Cloudflare](https://dash.cloudflare.com/sign-up) account, a free GitHub account, and Node.js 20+ on your computer for the one-time deploy.
+Setup takes about 15 minutes, once. You need a Claude plan, free **GitHub** and **Cloudflare** accounts,
+and **Node.js 20+** and **Git** on your computer (`node -v`, `git --version`).
 
-### 1. Deploy your private server (about 10 minutes)
+> **Easiest: let Claude walk you through it.** Download this repo (Code → Download ZIP), give it to Claude,
+> and say *"Help me set up job-finder."* The repo includes a step-by-step guide for AI assistants
+> ([AGENTS.md](AGENTS.md)). Claude will go one step at a time with your own values filled in.
 
+### 1. Find your Cloudflare subdomain
+Cloudflare dashboard → **Workers & Pages** → the right panel shows **Subdomain** (e.g. `alex-smith.workers.dev`).
+Your server will be `https://job-finder-mcp.<subdomain>.workers.dev`.
+
+### 2. Create a GitHub OAuth app (this is how you sign in)
+GitHub → Settings → Developer settings → **OAuth Apps → New OAuth App**:
+
+| Field | Value |
+|---|---|
+| Application name | `Job Finder` |
+| Homepage URL | `https://job-finder-mcp.<subdomain>.workers.dev` |
+| Redirect URI *(older pages: "Authorization callback URL")* | `https://job-finder-mcp.<subdomain>.workers.dev/callback` |
+
+Leave wildcard matching and device flow off. Click **Register application**, then **Generate a new client
+secret**. Keep the **Client ID** (20 characters) and the **client secret** (40 characters, shown once) handy.
+
+### 3. Deploy your server
 ```bash
 git clone https://github.com/Andy114918/job-finder.git
 cd job-finder/mcp-server
 npm install
-npx wrangler login
+npm run setup
 ```
+The setup script logs you in to Cloudflare (your browser opens; click **Allow**), asks for your subdomain,
+GitHub username, Client ID and secret, checks them (it catches pasting the secret into the ID field),
+saves your settings and deploys. Your database and storage are created automatically. Safe to run again.
 
-1. Find your workers.dev subdomain: Cloudflare dashboard → **Workers & Pages** (shown as `<subdomain>.workers.dev`). Your server URL will be `https://job-finder-mcp.<subdomain>.workers.dev`.
-2. Create a **GitHub OAuth App** (GitHub → Settings → Developer settings → OAuth Apps → New):
-   - Homepage URL: `https://job-finder-mcp.<subdomain>.workers.dev`
-   - Authorization callback URL: `https://job-finder-mcp.<subdomain>.workers.dev/callback`
-   - Copy the Client ID and generate a Client secret.
-3. Edit `mcp-server/wrangler.jsonc` → `vars`:
-   - `MCP_RESOURCE`: `https://job-finder-mcp.<subdomain>.workers.dev/mcp`
-   - `OWNER_GITHUB_LOGIN`: your GitHub username (only this account can sign in)
-   - `JOBS_FEED_URL`: the shared feed: `https://andy114918.github.io/job-finder/` (already set; change it only if you run your own feed)
-4. Add the secrets and deploy:
+*Windows:* use PowerShell. If it says "running scripts is disabled", type `npm.cmd` instead of `npm`.
+
+<details>
+<summary>Prefer to do it by hand?</summary>
+
+1. In `mcp-server/wrangler.jsonc` set `MCP_RESOURCE` to `https://job-finder-mcp.<subdomain>.workers.dev/mcp`
+   and `OWNER_GITHUB_LOGIN` to your GitHub username.
+2. Run each command, then type the value at the prompt that follows (the name goes in the command, the value at the prompt):
    ```bash
-   npx wrangler secret put GITHUB_CLIENT_ID
-   npx wrangler secret put GITHUB_CLIENT_SECRET
-   npx wrangler secret put COOKIE_ENCRYPTION_KEY   # any random string, e.g. `openssl rand -hex 32`
+   npx wrangler secret put GITHUB_CLIENT_ID        # the 20-character Client ID
+   npx wrangler secret put GITHUB_CLIENT_SECRET    # the 40-character secret
+   npx wrangler secret put COOKIE_ENCRYPTION_KEY   # any random string, e.g. from:
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
    npx wrangler deploy
    ```
-   The first deploy creates the KV namespace and D1 database for you. Tables are created on first use.
+   If the first command asks to create a new Worker, answer **Y**.
+</details>
 
-### 2. Connect it to Claude
+### 4. Connect it to Claude
+**claude.ai → Customize → Connectors → + Add → Add custom connector**
+- **Name:** `Job Finder`
+- **URL:** `https://job-finder-mcp.<subdomain>.workers.dev/mcp` → **Continue**
+- **Authentication:** Sign in now
+- **OAuth client:** **Register automatically** ⚠️ *not* the "Recommended" option (this server doesn't support it)
+- **Add**, then approve the "Job Finder (private)" page and authorize on GitHub.
 
-In Claude, open **Settings → Connectors**, add a **custom connector**, and paste
-`https://job-finder-mcp.<subdomain>.workers.dev/mcp`. Sign in with GitHub when asked.
-Custom connectors and their availability depend on your Claude plan, so check Claude's help center if you don't see the option.
+It then works in Claude on the web, desktop and mobile. Free plans can add one custom connector.
 
-### 3. Add the skills
+### 5. Add the two skills
+Save [`plugin/skills/job-finder`](plugin/skills/job-finder/SKILL.md) and
+[`plugin/skills/job-apply`](plugin/skills/job-apply/SKILL.md) as Claude skills: zip each folder and upload it
+in Claude's skills settings, install `plugin/` as a plugin, or ask Claude to add them for you.
 
-Add the two skills in `plugin/skills/` (`job-finder` and `job-apply`) to Claude. You can install `plugin/` as a plugin, or zip each skill folder and upload it under your Claude skills settings.
+Recommended extra connectors: **Gmail** (send and track emails), **Google Drive** (tailored resumes),
+**Indeed / Dice / ZipRecruiter** (more job sources), and **Claude in Chrome** or the desktop app's browser
+(help filling application forms; needs a paid plan).
 
-Optional but recommended connectors: **Gmail** (send and track emails), **Google Drive** (save tailored resumes), **Indeed / Dice / ZipRecruiter** (more job sources), and **Claude in Chrome** or the desktop app's browser (form filling, which needs a paid plan).
-
-### 4. Use it
-
+### 6. Start
 > "Set up my job search." *(attach your resume)*
-> "Find data engineer jobs from the last 10 days. C2C or W2, H-1B, $75/hr minimum, remote or Chicago."
+> "Find jobs from the last 10 days."
 > "Prepare applications for 1, 3 and 6." → review the drafts → "send all"
 > "Import my tracker." *(attach your spreadsheet)*
 > "Who should I follow up with?"
 
-Works from the Claude mobile app too. Only form filling needs your computer on.
+### Updating
+```bash
+cd job-finder && git pull
+cd mcp-server && npm install && npx wrangler deploy
+```
+Your `wrangler.jsonc` edits are your personal settings: don't commit them.
+
+### Troubleshooting
+
+| You see | Fix |
+|---|---|
+| GitHub: "redirect_uri is not associated with this application" | The OAuth app's Redirect URI must be exactly `https://job-finder-mcp.<subdomain>.workers.dev/callback`. |
+| GitHub: "client_id is not valid" | The Client ID secret holds the wrong value. Run `npm run setup` again. |
+| "This job-finder server is private…" | `OWNER_GITHUB_LOGIN` doesn't match the GitHub account you signed in with. Fix it in `wrangler.jsonc`, then `npx wrangler deploy`. |
+| Connector won't connect | Remove it and add it again with OAuth client **Register automatically**. |
+| `required secrets have not been set` | Run `npm run setup` (it sets all three). |
+| Search returns nothing | Set up your profile first ("Set up my job search"). Ask Claude to check `feed_status`. |
+
+More detail: [AGENTS.md](AGENTS.md).
 
 ---
 

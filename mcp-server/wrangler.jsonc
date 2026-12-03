@@ -10,8 +10,8 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "vars": {
-    // The URL Claude connects to. After your first deploy, set this to
-    // https://job-finder-mcp.<your-subdomain>.workers.dev/mcp and deploy again.
+    // The URL Claude connects to: https://job-finder-mcp.<your-subdomain>.workers.dev/mcp
+    // (`npm run setup` fills this and OWNER_GITHUB_LOGIN in for you.)
     "MCP_RESOURCE": "http://localhost:8788/mcp",
     // Only this GitHub username can sign in. Comma-separate to allow more than one.
     "OWNER_GITHUB_LOGIN": "",
