@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import re
 from dataclasses import asdict, dataclass, field
 
@@ -133,6 +134,8 @@ class Job:
             self.remote = T.is_remote(self.location, self.title) or None
         if self.us is None:
             self.us = T.us_location(self.location)
+        if self.recruiter_email:
+            self.recruiter_email = html.unescape(self.recruiter_email).strip().lower()
         if self.recruiter_email is None and self.source_kind == "c2c_board":
             # On company career boards, emails in the description are HR/accessibility
             # contacts, not recruiters to cold-email, so only C2C posts get one.

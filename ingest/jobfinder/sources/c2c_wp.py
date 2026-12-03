@@ -92,7 +92,9 @@ def parse_post_page(page_html: str) -> dict:
         m = _DESC_RE.search(page_html)
         if m:
             out["description"] = html_to_text(m.group(1))
-    m = _APP_EMAIL_RE.search(page_html) or _APP_EMAIL_RE2.search(page_html)
+    # WordPress hides addresses from spam bots with HTML entities (k&#114;ish&#064;...), so decode first.
+    decoded = html.unescape(page_html)
+    m = _APP_EMAIL_RE.search(decoded) or _APP_EMAIL_RE2.search(decoded)
     if m:
         out["email"] = unquote(m.group(1)).strip().lower()
         if m.group(2):

@@ -115,3 +115,18 @@ def test_company_board_jobs_have_no_recruiter_email_and_must_be_us(http):
         if j.source_kind == "ats":
             assert j.recruiter_email is None
             assert j.us is not False
+
+
+def test_entity_encoded_recruiter_email_is_decoded():
+    page = ('<div class="job_application application"><a class="job_application_email" '
+            'href="mailto:k&#114;ish&#064;&#116;&#101;ch&#114;&#105;dge.n&#101;t?subject=Hi">k&#114;ish</a></div>')
+    assert parse_post_page(page)["email"] == "krish@techridge.net"
+
+
+def test_previously_saved_encoded_email_is_cleaned_on_reload():
+    from jobfinder.models import Job
+
+    j = Job(id="c:1", source="c", source_kind="c2c_board", native_id="1", title="Data Engineer", company="X",
+            location="Remote", url="https://c.example/1", posted_at="2026-12-02T00:00:00+00:00",
+            recruiter_email="k&#114;ish&#064;x.example").enrich()
+    assert j.recruiter_email == "krish@x.example"

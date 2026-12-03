@@ -330,7 +330,8 @@ export function searchRows(
 		let titleScore = roleWordSets.length ? 0 : 0.5;
 		let sameRoleType = false;
 		if (roleWordSets.length) {
-			const tWords = roleWords(row.nt ?? normalizeTitle(row.title));
+			// A Set: "Developer" and "Engineer" both map to "engineer" and must count once.
+			const tWords = [...new Set(roleWords(row.nt ?? normalizeTitle(row.title)))];
 			sameRoleType = tWords.some((w) => roleHeads.has(w));
 			for (const rw of roleWordSets) {
 				let hit = 0;

@@ -72,3 +72,10 @@ describe("already-applied matching", () => {
 		expect(matchApplied({ id: "corptocorp:9", kh: [], sh: "0123456789abcdee" }, applied)?.reason).toMatch(/description/);
 	});
 });
+
+describe("synonyms count once", () => {
+	it("does not give 'Developer Infrastructure' engineer roles a full AI Engineer match", () => {
+		const p = { ...profile, target_roles: ["AI Engineer"] };
+		expect(run([row("x", "Senior Software Engineer, Developer Infrastructure", ["python", "spark"])], p)).toEqual([]);
+	});
+});
