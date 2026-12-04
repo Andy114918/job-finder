@@ -15,6 +15,7 @@ const SCHEMA = [
 		company TEXT, title TEXT, location TEXT, url TEXT, recruiter_email TEXT,
 		channel TEXT, status TEXT NOT NULL DEFAULT 'applied', notes TEXT,
 		job_id TEXT, cluster_id TEXT, simhash TEXT, source TEXT,
+		contact_name TEXT, subject TEXT, follow_up_at TEXT,
 		updated_at TEXT NOT NULL
 	)`,
 	`CREATE TABLE IF NOT EXISTS app_keys (
@@ -32,11 +33,23 @@ const ready = new WeakMap<D1Database, Promise<void>>();
 export function ensureSchema(db: D1Database): Promise<void> {
 	let p = ready.get(db);
 	if (!p) {
-		p = db.batch(SCHEMA.map((s) => db.prepare(s))).then(() => undefined);
+		p = db.batch(SCHEMA.map((s) => db.prepare(s))).then(() => migrate(db));
 		p.catch(() => ready.delete(db));
 		ready.set(db, p);
 	}
 	return p;
+}
+
+/** Columns added after the first release. Older databases get them on first use. */
+const ADDED_COLUMNS: Record<string, string> = { contact_name: "TEXT", subject: "TEXT", follow_up_at: "TEXT" };
+
+export async function migrate(db: D1Database): Promise<void> {
+	const cols = await db.prepare("PRAGMA table_info(applications)").all<{ name: string }>();
+	const have = new Set(cols.results.map((c) => c.name));
+	const missing = Object.entries(ADDED_COLUMNS).filter(([name]) => !have.has(name));
+	if (missing.length) {
+		await db.batch(missing.map(([name, type]) => db.prepare(`ALTER TABLE applications ADD COLUMN ${name} ${type}`)));
+	}
 }
 
 export async function getProfile(db: D1Database): Promise<Profile> {
@@ -82,6 +95,9 @@ export interface NewApplication {
 	cluster_id?: string | null;
 	simhash?: string | null;
 	source?: string | null;
+	contact_name?: string | null;
+	subject?: string | null;
+	follow_up_at?: string | null;
 	/** Hashed fingerprint keys (keyHash), same form as the index's `kh`. */
 	keys: string[];
 }
@@ -90,13 +106,15 @@ export async function insertApplication(db: D1Database, a: NewApplication, now: 
 	const res = await db
 		.prepare(
 			`INSERT INTO applications (applied_at, company, title, location, url, recruiter_email, channel, status, notes,
-			 job_id, cluster_id, simhash, source, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+			 job_id, cluster_id, simhash, source, updated_at, contact_name, subject, follow_up_at)
+			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
 			 RETURNING id`,
 		)
 		.bind(
 			a.applied_at, a.company ?? null, a.title ?? null, a.location ?? null, a.url ?? null,
 			a.recruiter_email?.toLowerCase() ?? null, a.channel ?? null, a.status, a.notes ?? null,
 			a.job_id ?? null, a.cluster_id ?? null, a.simhash || null, a.source ?? null, now.toISOString(),
+			a.contact_name ?? null, a.subject ?? null, a.follow_up_at ?? null,
 		)
 		.first<{ id: number }>();
 	const id = res!.id;
@@ -109,13 +127,17 @@ export async function insertApplication(db: D1Database, a: NewApplication, now: 
 }
 
 export async function updateApplication(
-	db: D1Database, id: number, fields: { status?: ApplicationStatus; notes?: string }, now: Date,
+	db: D1Database, id: number,
+	fields: { status?: ApplicationStatus; notes?: string; subject?: string; follow_up_at?: string | null },
+	now: Date,
 ): Promise<Application | null> {
 	const current = await getApplication(db, id);
 	if (!current) return null;
+	const followUp = fields.follow_up_at === undefined ? current.follow_up_at : fields.follow_up_at;
 	await db
-		.prepare("UPDATE applications SET status = ?1, notes = ?2, updated_at = ?3 WHERE id = ?4")
-		.bind(fields.status ?? current.status, fields.notes ?? current.notes, now.toISOString(), id)
+		.prepare("UPDATE applications SET status = ?1, notes = ?2, subject = ?3, follow_up_at = ?4, updated_at = ?5 WHERE id = ?6")
+		.bind(fields.status ?? current.status, fields.notes ?? current.notes, fields.subject ?? current.subject,
+			followUp, now.toISOString(), id)
 		.run();
 	return getApplication(db, id);
 }

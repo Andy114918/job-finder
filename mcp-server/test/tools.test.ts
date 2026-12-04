@@ -85,6 +85,73 @@ describe("MCP tools", () => {
 		expect(bad.isError).toBe(true);
 	});
 
+	it("saves contact details, links, papers, patents and projects for emails", async () => {
+		await client.callTool({
+			name: "save_profile",
+			arguments: {
+				contact: { email: "alex@example.com", phone: "+1 555-010-0100", city: "Chicago, IL" },
+				links: [{ label: "LinkedIn", url: "https://www.linkedin.com/in/alex" }, { label: "Portfolio", url: "https://alex.dev" }],
+				papers: ["Federated learning for imaging, IEEE 2024"],
+				projects: ["Open-source job finder (MCP server on Cloudflare)"],
+				resume_location: { storage: "folder", folder: "C:/Resumes", master: "Resume.pdf", email_folder: "C:/Resumes/Job Emails", email_log: "C:/Resumes/Job Emails/Email Log.xlsx" },
+			},
+		});
+		const p = parse(await client.callTool({ name: "get_profile", arguments: {} }));
+		expect(p.contact.phone).toBe("+1 555-010-0100");
+		expect(p.links).toHaveLength(2);
+		expect(p.patents).toEqual([]);
+		expect(p.resume_location.email_log).toContain("Email Log.xlsx");
+		const bad: any = await client.callTool({ name: "save_profile", arguments: { links: [{ label: "x", url: "not a url" }] } });
+		expect(bad.isError).toBe(true);
+	});
+
+	it("keeps the email-log columns with each application and uses the follow-up date", async () => {
+		const logged = parse(await client.callTool({
+			name: "log_application",
+			arguments: {
+				title: "Senior Data Engineer", company: "Northwind Health", recruiter_email: "priya@northwind.example",
+				contact_name: "Priya Raman", subject: "Senior Data Engineer - Alex Kim", follow_up_date: "2026-12-03",
+				channel: "email", status: "emailed",
+			},
+		}));
+		expect(logged.logged).toBe(true);
+		const list = parse(await client.callTool({ name: "list_applications", arguments: { company: "northwind" } }));
+		expect(list.applications[0]).toMatchObject({ contact_name: "Priya Raman", follow_up_at: "2026-12-03" });
+		// Follow-up date (Dec 3) is before "today" (Dec 4) even though it was applied today.
+		const due = parse(await client.callTool({ name: "followups_due", arguments: { after_days: 7 } }));
+		expect(due.applications.map((a: any) => a.contact_name)).toContain("Priya Raman");
+		const id = logged.application_id;
+		await client.callTool({ name: "update_application", arguments: { application_id: id, status: "interviewing", follow_up_date: null } });
+		const after = parse(await client.callTool({ name: "list_applications", arguments: { company: "northwind" } }));
+		expect(after.applications[0]).toMatchObject({ status: "interviewing", follow_up_at: null, subject: "Senior Data Engineer - Alex Kim" });
+	});
+
+	it("adds the new columns to a database created by an older version", async () => {
+		const db = proxy.env.DB;
+		const { migrate } = await import("../src/db");
+		await db.batch([
+			db.prepare("ALTER TABLE applications RENAME TO applications_current"),
+			db.prepare(`CREATE TABLE applications (id INTEGER PRIMARY KEY AUTOINCREMENT, applied_at TEXT NOT NULL,
+				company TEXT, title TEXT, location TEXT, url TEXT, recruiter_email TEXT, channel TEXT,
+				status TEXT NOT NULL DEFAULT 'applied', notes TEXT, job_id TEXT, cluster_id TEXT, simhash TEXT,
+				source TEXT, updated_at TEXT NOT NULL)`),
+			db.prepare("INSERT INTO applications (applied_at, company, updated_at) VALUES ('2026-11-01', 'OldCo', '2026-11-01')"),
+		]);
+		try {
+			await migrate(db);
+			await migrate(db); // running twice is safe
+			const cols = await db.prepare("PRAGMA table_info(applications)").all<{ name: string }>();
+			expect(cols.results.map((c) => c.name)).toEqual(expect.arrayContaining(["contact_name", "subject", "follow_up_at"]));
+			const row = await db.prepare("SELECT company, contact_name FROM applications").first();
+			expect(row).toEqual({ company: "OldCo", contact_name: null });
+		} finally {
+			await db.batch([
+				db.prepare("DROP TABLE applications"),
+				db.prepare("ALTER TABLE applications_current RENAME TO applications"),
+			]);
+		}
+	});
+
 	it("rejects bad input with a validation error instead of crashing", async () => {
 		const res: any = await client.callTool({ name: "search_jobs", arguments: { days: 500 } });
 		expect(res.isError).toBe(true);

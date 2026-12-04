@@ -23,8 +23,13 @@ and point them to the setup guide in the project README. Don't try to search wit
    (hourly and/or annual), locations they can work on-site, whether remote/relocation is OK, and
    **where their main resume lives**: a folder on their computer or Google Drive (and which file).
    Save it as `resume_location` (`storage` "folder" or "google_drive", `folder`, `folder_name`,
-   `master`, `master_name`). Tailored resumes and cover letters are saved next to it.
-3. From the resume, propose 2-5 `target_roles`, the top 10-15 `skills`, and `years_experience`.
+   `master`, `master_name`). Tailored resumes and cover letters are saved next to it, and sent
+   emails are logged in a `Job Emails` folder there.
+   Also ask what to include in emails to recruiters: contact email, phone, city, links (LinkedIn,
+   portfolio, GitHub...), and any papers, patents or projects. Save them as `contact`, `links`,
+   `papers`, `patents`, `projects`. Leave out anything they don't give.
+3. From the resume, propose 2-5 `target_roles`, the top 10-15 `skills`, and `years_experience`
+   (counted from the job dates: full-time professional roles, no overlaps; say how you counted).
    Show the full profile back in a short list and **save only after the user confirms**.
    Save the plain-text resume as `resume_text` so tailoring works later.
 4. Past applications: if the user has a tracker (spreadsheet attached, or rows pasted), map its columns

@@ -111,13 +111,16 @@ saves your settings and deploys. Your database and storage are created automatic
 It then works in Claude on the web, desktop and mobile. Free plans can add one custom connector.
 
 ### 5. Add the skills
-Save these three folders as Claude skills: zip each folder and upload it in Claude's skills settings,
+Save these four folders as Claude skills: zip each folder and upload it in Claude's skills settings,
 install `plugin/` as a plugin, or ask Claude to add them for you.
 - [`plugin/skills/job-finder`](plugin/skills/job-finder/SKILL.md): profile and job search
 - [`plugin/skills/job-apply`](plugin/skills/job-apply/SKILL.md): emails, forms and the application log
 - [`plugin/skills/resume-tailor`](plugin/skills/resume-tailor/SKILL.md): ATS-tailored resume (90+ target, same
   page count as your resume) and cover letter as PDFs, saved next to your main resume on your computer or
   in Google Drive. It includes a script folder, so upload the whole folder, not only `SKILL.md`.
+- [`plugin/skills/recruiter-email`](plugin/skills/recruiter-email/SKILL.md): short, positives-only emails to
+  recruiters with your tailored resume attached, sent from Gmail only after you approve, and logged in an
+  Excel file in a `Job Emails` folder next to your resume. Also a whole folder (it has a script).
 
 Recommended extra connectors: **Gmail** (send and track emails), **Google Drive** (tailored resumes),
 **Indeed / Dice / ZipRecruiter** (more job sources), and **Claude in Chrome** or the desktop app's browser

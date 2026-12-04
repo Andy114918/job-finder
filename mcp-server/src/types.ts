@@ -97,6 +97,22 @@ export interface ResumeLocation {
 	master_modified?: string;
 	/** Page count of the master. Tailored resumes must match it. */
 	pages?: number;
+	/** The email log (.xlsx) in the "Job Emails" folder next to the master: file path, or Drive file id. */
+	email_log?: string;
+	/** The "Job Emails" folder: path, or Drive folder id. */
+	email_folder?: string;
+}
+
+/** Extra details the user chose to share during setup; emails and cover letters use only these. */
+export interface ContactInfo {
+	email?: string;
+	phone?: string;
+	city?: string;
+}
+
+export interface ProfileLink {
+	label: string;
+	url: string;
 }
 
 export interface Profile {
@@ -121,6 +137,14 @@ export interface Profile {
 	confirmed_skills: string[];
 	/** Skills the user said they don't have: never ask or add these. */
 	declined_skills: string[];
+	/** Contact details for email signatures (asked during setup). */
+	contact?: ContactInfo;
+	/** Portfolio, LinkedIn, GitHub and other links the user wants in emails. */
+	links: ProfileLink[];
+	/** Short one-line descriptions, as the user gave them. */
+	papers: string[];
+	patents: string[];
+	projects: string[];
 	notes?: string;
 }
 
@@ -137,6 +161,10 @@ export const DEFAULT_PROFILE: Profile = {
 	search_days: 10,
 	confirmed_skills: [],
 	declined_skills: [],
+	links: [],
+	papers: [],
+	patents: [],
+	projects: [],
 };
 
 export const APPLICATION_STATUSES = [
@@ -159,5 +187,8 @@ export interface Application {
 	cluster_id: string | null;
 	simhash: string | null;
 	source: string | null;
+	contact_name: string | null;
+	subject: string | null;
+	follow_up_at: string | null;
 	updated_at: string;
 }

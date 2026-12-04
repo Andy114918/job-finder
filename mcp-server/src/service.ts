@@ -32,6 +32,14 @@ export interface JobLike {
 	description?: string;
 }
 
+/** Email details kept with each application (the same columns as the user's email log). */
+export interface EmailFields {
+	contact_name?: string;
+	subject?: string;
+	/** YYYY-MM-DD */
+	follow_up_date?: string;
+}
+
 export class JobFinderService {
 	private feed: JobFeed;
 
@@ -152,7 +160,7 @@ export class JobFinderService {
 		};
 	}
 
-	async logApplication(j: JobLike & { channel?: string; status?: ApplicationStatus; notes?: string; applied_at?: string; force?: boolean }) {
+	async logApplication(j: JobLike & EmailFields & { channel?: string; status?: ApplicationStatus; notes?: string; applied_at?: string; force?: boolean }) {
 		await this.ready();
 		const fp = await this.fingerprint(j);
 		if (!fp.fields.title && !fp.fields.company) return { error: "Need a job_id from the feed, or at least a title and company." };
@@ -172,6 +180,9 @@ export class JobFinderService {
 			channel: j.channel ?? null,
 			status: j.status ?? "applied",
 			notes: j.notes ?? null,
+			contact_name: j.contact_name ?? null,
+			subject: j.subject ?? null,
+			follow_up_at: j.follow_up_date ?? null,
 			cluster_id: fp.cl,
 			simhash: fp.sh,
 			keys: fp.kh,
@@ -179,7 +190,7 @@ export class JobFinderService {
 		return { logged: true, application_id: id, ...(hit ? { note: `Logged despite match with #${hit.application_id} (${hit.reason}).` } : {}) };
 	}
 
-	async importApplications(rows: (JobLike & { status?: ApplicationStatus; channel?: string; notes?: string; applied_at?: string })[]) {
+	async importApplications(rows: (JobLike & EmailFields & { status?: ApplicationStatus; channel?: string; notes?: string; applied_at?: string })[]) {
 		await this.ready();
 		let imported = 0, skipped = 0;
 		for (const r of rows) {
@@ -190,9 +201,10 @@ export class JobFinderService {
 		return { imported, skipped_as_duplicates_or_incomplete: skipped, total: await store.countApplications(this.db) };
 	}
 
-	async updateApplication(id: number, fields: { status?: ApplicationStatus; notes?: string }) {
+	async updateApplication(id: number, f: { status?: ApplicationStatus; notes?: string; subject?: string; follow_up_date?: string | null }) {
 		await this.ready();
-		const app = await store.updateApplication(this.db, id, fields, this.clock());
+		const app = await store.updateApplication(this.db, id,
+			{ status: f.status, notes: f.notes, subject: f.subject, follow_up_at: f.follow_up_date }, this.clock());
 		return app ? { updated: true, application: app } : { error: `No application #${id}` };
 	}
 
@@ -205,9 +217,12 @@ export class JobFinderService {
 
 	async followupsDue(afterDays: number) {
 		await this.ready();
+		const today = isoDay(this.clock());
 		const cutoff = isoDay(new Date(this.clock().getTime() - afterDays * 86400_000));
 		const apps = await store.listApplications(this.db, { limit: 200 });
-		const due = apps.filter((a) => (a.status === "applied" || a.status === "emailed") && a.applied_at.slice(0, 10) <= cutoff);
+		// A saved follow-up date wins; otherwise follow up after_days after applying.
+		const due = apps.filter((a) => (a.status === "applied" || a.status === "emailed") &&
+			(a.follow_up_at ? a.follow_up_at.slice(0, 10) <= today : a.applied_at.slice(0, 10) <= cutoff));
 		return { after_days: afterDays, due: due.length, applications: due.slice(0, 50) };
 	}
 

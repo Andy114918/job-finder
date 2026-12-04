@@ -26,18 +26,17 @@ Works with the **job-finder** connector. Uses Gmail and Google Drive connectors 
   posting's must-have keywords using only experience in the resume or confirmed by the user, and
   never invent employers, dates, titles, degrees, certifications or metrics.
 
-## Email route (C2C / contract posts)
+## Email route (posts with a recruiter email)
 
-1. Draft a short email per job:
-   - Subject: use the posting's `email_subject` if given, else
-     `<Title> - <Visa> - <C2C/W2> - <Location/Remote> - <Name>`.
-   - Body: 4-6 lines. Role and why they fit (2-3 matching skills with proof), availability,
-     work authorization, rate if the user set one, phone/LinkedIn. Attach the tailored resume.
-2. Show **all drafts together** and ask for approval. The user may approve all ("send all"),
-   some, or edit. Never send without that approval.
+1. Use the **recruiter-email** skill for each job: it checks visa eligibility and the years asked, checks
+   earlier contacts, attaches the tailored resume, writes a positives-only email (never mentions C2C, W2
+   or contract terms) and logs it after sending. If it isn't installed, follow the same rules: a short
+   email with 2-3 real matches, the user's saved contact details and links, plain text.
+2. With several jobs, draft them all first and show **all drafts together** for approval. The user may
+   approve all ("send all"), some, or edit. Never send without that approval.
 3. Send approved drafts from the user's Gmail. Keep batches to ~25 and personalize each one;
    identical mass emails get flagged as spam. Use only emails from the posting; never guess addresses.
-4. After each send: `log_application` with `job_id`, `channel: "email"`, `status: "emailed"`.
+4. After each send: `log_application` (with `contact_name`, `subject`, `follow_up_date`) and the email log.
 
 ## Site route (company career pages)
 

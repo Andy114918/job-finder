@@ -67,7 +67,19 @@ export function registerTools(server: McpServer, svc: JobFinderService) {
 				word_copy: z.string().max(500).optional().describe("Word copy of a PDF master: file name, or Drive file id"),
 				master_modified: z.string().max(60).optional(),
 				pages: z.number().int().min(1).max(10).optional().describe("Page count of the master"),
+				email_folder: z.string().max(500).optional().describe('"Job Emails" folder next to the master: path, or Drive folder id'),
+				email_log: z.string().max(500).optional().describe("Email log .xlsx in that folder: path, or Drive file id"),
 			}).optional().describe("Where the main resume lives (asked during setup)"),
+			contact: z.object({
+				email: z.string().email().optional(),
+				phone: z.string().max(40).optional(),
+				city: z.string().max(80).optional(),
+			}).optional().describe("Contact details for email signatures, as the user gave them"),
+			links: z.array(z.object({ label: z.string().max(40), url: z.string().url().max(300) })).max(10).optional()
+				.describe('Links the user wants in emails, e.g. [{"label":"LinkedIn","url":"https://..."}]'),
+			papers: z.array(z.string().max(300)).max(10).optional().describe("Published papers, one line each"),
+			patents: z.array(z.string().max(300)).max(10).optional().describe("Patents, one line each"),
+			projects: z.array(z.string().max(300)).max(10).optional().describe("Projects to mention, one line each"),
 			notes: z.string().max(2000).optional(),
 		}),
 		annotations: WRITE,
@@ -119,6 +131,9 @@ export function registerTools(server: McpServer, svc: JobFinderService) {
 			...jobRef,
 			channel: z.enum(["email", "company_site", "job_board", "referral", "other"]).optional(),
 			status: z.enum(APPLICATION_STATUSES).default("applied"),
+			contact_name: z.string().max(120).optional().describe("Recruiter or hiring manager name"),
+			subject: z.string().max(300).optional().describe("Email subject line used"),
+			follow_up_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD"),
 			notes: z.string().max(2000).optional(),
 			applied_at: z.string().optional().describe("ISO date-time; defaults to now"),
 			force: z.boolean().default(false).describe("Log even if it matches an earlier application (only after the user confirms)"),
@@ -127,11 +142,13 @@ export function registerTools(server: McpServer, svc: JobFinderService) {
 	}, (j) => run(() => svc.logApplication(j)));
 
 	server.registerTool("update_application", {
-		description: "Change an application's status (e.g. interviewing, rejected) or notes.",
+		description: "Change an application's status (e.g. interviewing, rejected), notes, subject or follow-up date.",
 		inputSchema: z.object({
 			application_id: z.number().int(),
 			status: z.enum(APPLICATION_STATUSES).optional(),
 			notes: z.string().max(2000).optional(),
+			subject: z.string().max(300).optional(),
+			follow_up_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional().describe("YYYY-MM-DD, or null to clear"),
 		}),
 		annotations: WRITE,
 	}, ({ application_id, ...fields }) => run(() => svc.updateApplication(application_id, fields)));
@@ -160,13 +177,16 @@ export function registerTools(server: McpServer, svc: JobFinderService) {
 				status: z.enum(APPLICATION_STATUSES).optional(),
 				channel: z.string().optional(),
 				notes: z.string().max(500).optional(),
+				contact_name: z.string().max(120).optional(),
+				subject: z.string().max(300).optional(),
+				follow_up_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 			})).min(1).max(200),
 		}),
 		annotations: WRITE,
 	}, ({ rows }) => run(() => svc.importApplications(rows as never)));
 
 	server.registerTool("followups_due", {
-		description: "Applications with no reply yet (status applied/emailed) older than N days, to follow up on.",
+		description: "Applications with no reply yet (status applied/emailed) whose follow-up date has come, or, when none was saved, older than N days.",
 		inputSchema: z.object({ after_days: z.number().int().min(1).max(60).default(4) }),
 		annotations: READ,
 	}, ({ after_days }) => run(() => svc.followupsDue(after_days)));
