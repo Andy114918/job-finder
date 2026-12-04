@@ -59,6 +59,12 @@ export class JobFinderService {
 		return { saved: true, profile: { ...saved, resume_text: saved.resume_text ? `[saved, ${saved.resume_text.length} characters]` : undefined } };
 	}
 
+	async rememberSkills(have: string[], dontHave: string[]) {
+		await this.ready();
+		const p = await store.rememberSkills(this.db, have, dontHave, this.clock());
+		return { saved: true, confirmed_skills: p.confirmed_skills, declined_skills: p.declined_skills };
+	}
+
 	async search(opts: Partial<SearchOptions>) {
 		await this.ready();
 		const now = this.clock();

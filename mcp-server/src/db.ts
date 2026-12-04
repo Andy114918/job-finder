@@ -143,3 +143,21 @@ export async function countApplications(db: D1Database): Promise<number> {
 	const r = await db.prepare("SELECT COUNT(*) AS n FROM applications").first<{ n: number }>();
 	return r?.n ?? 0;
 }
+
+/** Remember skills the user confirmed or denied. Case-insensitive; a newer answer replaces an older one. */
+export async function rememberSkills(db: D1Database, have: string[], dontHave: string[], now: Date): Promise<Profile> {
+	const p = await getProfile(db);
+	const key = (s: string) => s.trim().toLowerCase();
+	const clean = (xs: string[]) => xs.map((s) => s.trim()).filter(Boolean);
+	const haveSet = new Set(clean(have).map(key));
+	const dontSet = new Set(clean(dontHave).map(key));
+	const confirmed = [
+		...(p.confirmed_skills ?? []).filter((s) => !dontSet.has(key(s)) && !haveSet.has(key(s))),
+		...clean(have),
+	];
+	const declined = [
+		...(p.declined_skills ?? []).filter((s) => !haveSet.has(key(s)) && !dontSet.has(key(s))),
+		...clean(dontHave),
+	];
+	return saveProfile(db, { confirmed_skills: confirmed, declined_skills: declined }, now);
+}

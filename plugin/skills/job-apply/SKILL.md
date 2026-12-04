@@ -19,12 +19,12 @@ Works with the **job-finder** connector. Uses Gmail and Google Drive connectors 
 
 ## Tailor the resume
 
-- Start from `get_profile(include_resume=true)`.
-- Reorder and reword to mirror the posting's must-have skills and keywords. Only use experience
-  that is in the resume or that the user confirms. Never invent employers, dates, titles,
-  degrees, certifications or metrics.
-- If the user has a resume-tailoring skill or template, use it. If Google Drive is connected, save
-  the tailored file there as `<Company> - <Title> - Resume`; otherwise give it as a document.
+- Use the **resume-tailor** skill for each job: it reads the master resume from `resume_location`,
+  asks about missing skills once, keeps the page count, targets a 90+ ATS score and saves the PDF
+  (and a cover letter when needed) next to the master. Use the PDF it returns in the steps below.
+- If resume-tailor is not installed: start from `get_profile(include_resume=true)`, mirror the
+  posting's must-have keywords using only experience in the resume or confirmed by the user, and
+  never invent employers, dates, titles, degrees, certifications or metrics.
 
 ## Email route (C2C / contract posts)
 

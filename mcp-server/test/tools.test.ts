@@ -47,7 +47,7 @@ describe("MCP tools", () => {
 		const { tools } = await client.listTools();
 		expect(tools.map((t) => t.name).sort()).toEqual([
 			"check_already_applied", "feed_status", "followups_due", "get_job_details", "get_profile",
-			"import_applications", "list_applications", "log_application", "save_profile", "search_jobs",
+			"import_applications", "list_applications", "log_application", "remember_skills", "save_profile", "search_jobs",
 			"update_application",
 		]);
 		const search = tools.find((t) => t.name === "search_jobs")!;
@@ -68,6 +68,21 @@ describe("MCP tools", () => {
 		expect(details.notice).toMatch(/third-party text/);
 		const logged = parse(await client.callTool({ name: "log_application", arguments: { job_id: first.id, channel: "email" } }));
 		expect(logged.logged).toBe(true);
+	});
+
+	it("saves the resume location and remembers skills across answers", async () => {
+		await client.callTool({
+			name: "save_profile",
+			arguments: { resume_location: { storage: "google_drive", folder: "folder123", folder_name: "Resumes", master: "file456", master_name: "Resume.pdf", pages: 1 } },
+		});
+		await client.callTool({ name: "remember_skills", arguments: { have: ["Airflow", "dbt"], dont_have: ["Kubernetes"] } });
+		const second = parse(await client.callTool({ name: "remember_skills", arguments: { have: ["kubernetes"], dont_have: ["DBT"] } }));
+		expect(second.confirmed_skills).toEqual(["Airflow", "kubernetes"]);
+		expect(second.declined_skills).toEqual(["DBT"]);
+		const profile = parse(await client.callTool({ name: "get_profile", arguments: {} }));
+		expect(profile.resume_location).toMatchObject({ storage: "google_drive", folder: "folder123", pages: 1 });
+		const bad: any = await client.callTool({ name: "save_profile", arguments: { resume_location: { storage: "dropbox", folder: "x", master: "y" } } });
+		expect(bad.isError).toBe(true);
 	});
 
 	it("rejects bad input with a validation error instead of crashing", async () => {

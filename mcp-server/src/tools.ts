@@ -58,10 +58,31 @@ export function registerTools(server: McpServer, svc: JobFinderService) {
 			years_experience: z.number().min(0).max(60).optional(),
 			search_days: z.number().int().min(1).max(30).optional().describe("Default search window in days (10 if unset)"),
 			resume_text: z.string().max(20000).optional().describe("Plain-text resume, for tailoring"),
+			resume_location: z.object({
+				storage: z.enum(["folder", "google_drive"]).describe("A folder on the user's computer, or Google Drive"),
+				folder: z.string().max(500).describe("Folder path on the computer, or the Google Drive folder id. Tailored PDFs are saved here."),
+				folder_name: z.string().max(200).optional(),
+				master: z.string().max(500).describe("Master resume file name (folder) or Google Drive file id"),
+				master_name: z.string().max(200).optional(),
+				word_copy: z.string().max(500).optional().describe("Word copy of a PDF master: file name, or Drive file id"),
+				master_modified: z.string().max(60).optional(),
+				pages: z.number().int().min(1).max(10).optional().describe("Page count of the master"),
+			}).optional().describe("Where the main resume lives (asked during setup)"),
 			notes: z.string().max(2000).optional(),
 		}),
 		annotations: WRITE,
 	}, (patch) => run(() => svc.saveProfile(patch)));
+
+	server.registerTool("remember_skills", {
+		description:
+			"Remember skills the user confirmed they have, or said they don't have, so they are never asked about again " +
+			"(e.g. after resume tailoring asks about missing keywords). Merges with what is saved.",
+		inputSchema: z.object({
+			have: z.array(z.string().max(80)).max(50).default([]).describe("Skills the user confirmed"),
+			dont_have: z.array(z.string().max(80)).max(50).default([]).describe("Skills the user said they don't have"),
+		}),
+		annotations: WRITE,
+	}, ({ have, dont_have }) => run(() => svc.rememberSkills(have, dont_have)));
 
 	server.registerTool("search_jobs", {
 		description:

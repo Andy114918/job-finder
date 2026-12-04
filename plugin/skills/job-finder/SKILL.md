@@ -18,7 +18,10 @@ and point them to the setup guide in the project README. Don't try to search wit
 1. Call `get_profile`. If `configured` is true, skip to step 2 unless the user wants changes.
 2. Otherwise ask for, in one message: their resume (attached or pasted), visa/work authorization,
    job types (full-time, contract), accepted contract terms (C2C, W2, 1099), pay floor
-   (hourly and/or annual), locations they can work on-site, and whether remote/relocation is OK.
+   (hourly and/or annual), locations they can work on-site, whether remote/relocation is OK, and
+   **where their main resume lives**: a folder on their computer or Google Drive (and which file).
+   Save it as `resume_location` (`storage` "folder" or "google_drive", `folder`, `folder_name`,
+   `master`, `master_name`). Tailored resumes and cover letters are saved next to it.
 3. From the resume, propose 2-5 `target_roles`, the top 10-15 `skills`, and `years_experience`.
    Show the full profile back in a short list and **save only after the user confirms**.
    Save the plain-text resume as `resume_text` so tailoring works later.

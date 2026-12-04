@@ -11,7 +11,7 @@ Claude account. This file tells you how to walk them through it. For code change
 |---|---|---|
 | Job feed (`ingest/`, `.github/workflows/update-feed.yml`) | GitHub Actions → GitHub Pages | Already running at `https://andy114918.github.io/job-finder/`. Users don't need to touch it. |
 | Private MCP server (`mcp-server/`) | **The user's own** Cloudflare account (free plan) | The user, with your help: about 10–15 minutes |
-| Skills (`plugin/skills/job-finder`, `plugin/skills/job-apply`) | The user's Claude account | The user saves them |
+| Skills (`plugin/skills/job-finder`, `job-apply`, `resume-tailor`) | The user's Claude account | The user saves them |
 
 Their profile, resume and application history live only in **their** Cloudflare D1 database.
 
@@ -78,10 +78,12 @@ Check it worked: their connector's tools (`feed_status`, `get_profile`, …) app
 should report hundreds of jobs and a recent `generated_at`.
 
 ### 5. Add the skills
-The two skills are plain `SKILL.md` files: `plugin/skills/job-finder/SKILL.md` and
-`plugin/skills/job-apply/SKILL.md`. If your environment can propose or save skills for the user, offer both
-files directly. Otherwise the user zips each folder and uploads it in Claude's skills settings, or installs
-the `plugin/` folder as a plugin.
+`plugin/skills/job-finder` and `plugin/skills/job-apply` are plain `SKILL.md` files.
+`plugin/skills/resume-tailor` also has `scripts/rt.py`, so it must be saved as the whole folder (zip it with
+`SKILL.md` at the top). If your environment can propose or save skills for the user, offer them directly.
+Otherwise the user zips each folder and uploads it in Claude's skills settings, or installs the `plugin/`
+folder as a plugin. resume-tailor asks where the main resume lives (a computer folder or Google Drive);
+the Google Drive connector or a connected folder is needed to save the PDFs there.
 
 ### 6. First run
 They say "Set up my job search" and attach their resume. The job-finder skill proposes a profile (roles,
@@ -114,6 +116,7 @@ Their `wrangler.jsonc` edits are local settings: they should not commit them.
 ## Working on the code
 
 - `ingest/` (Python): `pip install -r requirements.txt pytest && python -m pytest -q`
+- `plugin/skills/resume-tailor`: `python -m pytest -q plugin/skills/resume-tailor/tests`
 - `mcp-server/` (TypeScript, Cloudflare Workers): `npm install && npx tsc --noEmit && npx vitest run`
 - Fingerprinting is implemented twice (Python `ingest/jobfinder/fingerprint.py`, TypeScript
   `mcp-server/src/fingerprint.ts`). After changing either, regenerate `shared/fingerprint_vectors.json`

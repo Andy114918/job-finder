@@ -79,6 +79,26 @@ export const VISA_STATUSES = [
 ] as const;
 export type VisaStatus = (typeof VISA_STATUSES)[number];
 
+/** Where the user's main resume lives. Asked once during setup; used to read the master and save results. */
+export interface ResumeLocation {
+	/** "folder": a folder on the user's computer. "google_drive": a Google Drive folder. */
+	storage: "folder" | "google_drive";
+	/** Folder path on the computer, or the Google Drive folder id. Tailored PDFs are saved here. */
+	folder: string;
+	/** Display name of the folder (Drive folders), for messages to the user. */
+	folder_name?: string;
+	/** The master resume: file name (folder) or Drive file id. */
+	master: string;
+	/** File name of the master, for messages and to detect a replaced master. */
+	master_name?: string;
+	/** Word copy made from a PDF master (file name in the same folder, or Drive file id). */
+	word_copy?: string;
+	/** Last-modified time of the master when the Word copy was made, to know when to rebuild it. */
+	master_modified?: string;
+	/** Page count of the master. Tailored resumes must match it. */
+	pages?: number;
+}
+
 export interface Profile {
 	name?: string;
 	target_roles: string[];
@@ -96,6 +116,11 @@ export interface Profile {
 	years_experience?: number;
 	search_days: number;
 	resume_text?: string;
+	resume_location?: ResumeLocation;
+	/** Skills the user confirmed they have (beyond the resume): never ask about these again. */
+	confirmed_skills: string[];
+	/** Skills the user said they don't have: never ask or add these. */
+	declined_skills: string[];
 	notes?: string;
 }
 
@@ -110,6 +135,8 @@ export const DEFAULT_PROFILE: Profile = {
 	remote_ok: true,
 	open_to_relocate: false,
 	search_days: 10,
+	confirmed_skills: [],
+	declined_skills: [],
 };
 
 export const APPLICATION_STATUSES = [
