@@ -46,9 +46,14 @@ const ADDED_COLUMNS: Record<string, string> = { contact_name: "TEXT", subject: "
 export async function migrate(db: D1Database): Promise<void> {
 	const cols = await db.prepare("PRAGMA table_info(applications)").all<{ name: string }>();
 	const have = new Set(cols.results.map((c) => c.name));
-	const missing = Object.entries(ADDED_COLUMNS).filter(([name]) => !have.has(name));
-	if (missing.length) {
-		await db.batch(missing.map(([name, type]) => db.prepare(`ALTER TABLE applications ADD COLUMN ${name} ${type}`)));
+	for (const [name, type] of Object.entries(ADDED_COLUMNS)) {
+		if (have.has(name)) continue;
+		try {
+			await db.prepare(`ALTER TABLE applications ADD COLUMN ${name} ${type}`).run();
+		} catch (e) {
+			// Two requests can upgrade at the same moment; the other one already added it.
+			if (!/duplicate column/i.test(String((e as Error)?.message ?? e))) throw e;
+		}
 	}
 }
 

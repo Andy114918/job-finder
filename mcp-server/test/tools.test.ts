@@ -138,8 +138,9 @@ describe("MCP tools", () => {
 			db.prepare("INSERT INTO applications (applied_at, company, updated_at) VALUES ('2026-11-01', 'OldCo', '2026-11-01')"),
 		]);
 		try {
+			// Two requests upgrading at the same moment must both succeed.
+			await Promise.all([migrate(db), migrate(db)]);
 			await migrate(db);
-			await migrate(db); // running twice is safe
 			const cols = await db.prepare("PRAGMA table_info(applications)").all<{ name: string }>();
 			expect(cols.results.map((c) => c.name)).toEqual(expect.arrayContaining(["contact_name", "subject", "follow_up_at"]));
 			const row = await db.prepare("SELECT company, contact_name FROM applications").first();
