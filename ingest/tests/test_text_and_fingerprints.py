@@ -39,6 +39,14 @@ def test_visa_flags():
     assert "usc_gc_only" in T.visa_flags("USC/GC only, no third parties")
     assert "no_sponsorship" in T.visa_flags("We will not sponsor visas for this position.")
     assert "no_sponsorship" in T.visa_flags("Must be authorized to work without sponsorship")
+    for text in ["Sponsorship is not available for this role", "We will not be sponsoring H1B",
+                 "No visa sponsorship.", "Not eligible for sponsorship"]:
+        assert "no_sponsorship" in T.visa_flags(text), text
+    for text in ["Must be a U.S. citizen", "US Citizens only", "US citizenship required"]:
+        assert "usc_gc_only" in T.visa_flags(text), text
+    # An application question is not a restriction.
+    assert T.visa_flags("Will you now or in the future require sponsorship?") == []
+    assert T.visa_flags("Visa sponsorship is available") == ["sponsorship_available"]
 
 
 def test_contract_terms_and_rate():

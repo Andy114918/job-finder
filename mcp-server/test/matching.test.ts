@@ -45,6 +45,19 @@ describe("title matching", () => {
 		expect(res.results.map((r) => r.id)).toEqual(["ok"]);
 		expect(res.dropped).toMatchObject({ "visa:no_h1b": 1, contract_terms: 1, pay_below_minimum: 1 });
 	});
+	it("keeps no-sponsorship and citizen/GC-only jobs for citizens and green card holders only", () => {
+		const rows = [
+			row("open", "Data Engineer", []),
+			row("nosp", "Data Engineer", [], { visa: ["no_sponsorship"] }),
+			row("uscgc", "Data Engineer", [], { visa: ["usc_gc_only"] }),
+		];
+		for (const status of ["us_citizen", "green_card"] as const) {
+			expect(run(rows, { ...profile, visa_status: status }).sort()).toEqual(["nosp", "open", "uscgc"]);
+		}
+		for (const status of ["gc_ead", "h4_ead", "h1b", "opt", "stem_opt", "cpt", "tn", "other"] as const) {
+			expect(run(rows, { ...profile, visa_status: status })).toEqual(["open"]);
+		}
+	});
 	it("respects on-site locations unless the job is remote", () => {
 		const p = { ...profile, locations: ["Chicago, IL"], remote_ok: true };
 		const rows = [

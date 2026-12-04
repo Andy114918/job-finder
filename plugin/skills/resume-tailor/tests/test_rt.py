@@ -13,7 +13,10 @@ def test_role_short():
         "senior data engineering": "Sr.DE",
         "Machine Learning Engineer": "MLE",
         "Sr. Data Engineer - Healthcare (Remote)": "Sr.DE",
-        "Staff Software Engineer": "Staff-SWE",
+        "Staff Software Engineer": "Staff.SWE",
+        "Staff Data Engineer": "Staff.DE",
+        "Head of Artificial Intelligence Engineering": "Head.AIE",
+        "Head of Data Engineering": "Head.DE",
         "Azure Data Engineer": "AzureDE",
         "Software Engineer III, Data Platform": "SWE",
     }

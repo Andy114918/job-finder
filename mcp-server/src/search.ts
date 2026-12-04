@@ -157,18 +157,23 @@ export function matchApplied(
 
 // ---------- filtering and ranking ----------
 
-/** Visa flags (from ingest/jobfinder/text.py visa_flags) that rule a job out for each status. */
+/**
+ * Visa flags (from ingest/jobfinder/text.py visa_flags) that rule a job out for each status.
+ * "No sponsorship" and "USC/GC only" postings are open only to US citizens and green card holders,
+ * so every other status (including GC EAD, H4 EAD, OPT, TN and other) skips them.
+ */
+const CITIZEN_GC_ONLY = ["usc_gc_only", "no_sponsorship"];
 const VISA_BLOCKERS: Record<VisaStatus, string[]> = {
 	us_citizen: [],
 	green_card: [],
-	gc_ead: [],
-	h4_ead: ["usc_gc_only"],
-	h1b: ["no_h1b", "usc_gc_only", "no_sponsorship"],
-	opt: ["no_opt_cpt", "usc_gc_only"],
-	stem_opt: ["no_opt_cpt", "usc_gc_only"],
-	cpt: ["no_opt_cpt", "usc_gc_only"],
-	tn: ["usc_gc_only", "no_sponsorship"],
-	other: ["usc_gc_only"],
+	gc_ead: [...CITIZEN_GC_ONLY],
+	h4_ead: [...CITIZEN_GC_ONLY],
+	h1b: ["no_h1b", ...CITIZEN_GC_ONLY],
+	opt: ["no_opt_cpt", ...CITIZEN_GC_ONLY],
+	stem_opt: ["no_opt_cpt", ...CITIZEN_GC_ONLY],
+	cpt: ["no_opt_cpt", ...CITIZEN_GC_ONLY],
+	tn: [...CITIZEN_GC_ONLY],
+	other: [...CITIZEN_GC_ONLY],
 };
 
 export interface SearchOptions {

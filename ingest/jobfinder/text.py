@@ -189,9 +189,16 @@ _VISA_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("no_sponsorship", re.compile(
         r"(no|not|unable to|cannot|can't|won't|will not)\s+(provide\s+|offer\s+)?(visa\s+)?sponsor", re.I)),
     ("no_sponsorship", re.compile(r"without\s+(the\s+need\s+for\s+)?(visa\s+)?sponsorship", re.I)),
+    ("no_sponsorship", re.compile(
+        r"sponsorship\s+(is\s+|will\s+)?(not|n't)\s+(be\s+)?(available|provided|offered|possible|supported)", re.I)),
+    ("no_sponsorship", re.compile(r"\bnot\s+(able|eligible)\s+(to|for)\s+(provide\s+)?(visa\s+)?sponsor", re.I)),
+    ("no_sponsorship", re.compile(r"(not|n't)\s+(be\s+)?sponsoring", re.I)),
+    ("no_sponsorship", re.compile(r"\bno\s+(h-?1b\s+|visa\s+|work\s+visa\s+)?sponsorships?\b", re.I)),
     ("usc_gc_only", re.compile(
         r"\b(usc|us citizens?|u\.s\. citizens?|citizens?)\s*(/|,|and|or|&)?\s*(gc|green card)(\s*(/|,|or)\s*(gc[- ]?ead|ead))?\s*(holders?)?\s*(only|preferred only)", re.I)),
-    ("usc_gc_only", re.compile(r"\b(only|must be)\s+(usc|us citizens?|gc|green card)", re.I)),
+    ("usc_gc_only", re.compile(r"\b(only|must be)\s+(an?\s+)?(usc|u\.?s\.? citizens?|gc|green card)", re.I)),
+    ("usc_gc_only", re.compile(r"\b(usc|u\.?s\.? citizens?|gc|green card)\s*(holders?\s*)?only\b", re.I)),
+    ("usc_gc_only", re.compile(r"\b(u\.?s\.?\s+)?citizenship\s+(is\s+)?required", re.I)),
     ("no_h1b", re.compile(r"\b(no|except|not accepting|excluding)\s+(h-?1b|h1)", re.I)),
     ("no_opt_cpt", re.compile(r"\b(no|except|not accepting)\s+(opt|cpt|stem opt)", re.I)),
     ("clearance_required", re.compile(r"\b(secret|ts/sci|top secret|public trust)\s+(clearance)?", re.I)),

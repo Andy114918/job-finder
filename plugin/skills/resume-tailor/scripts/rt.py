@@ -491,8 +491,8 @@ SENIORITY = [
     (r"\bprincipal\b", "Prin."),
     (r"\bassociate\b", "Assoc."),
     (r"\blead\b", "Lead"),
-    (r"\bstaff\b", "Staff"),
-    (r"\bhead of\b", "Head"),
+    (r"\bstaff\b", "Staff."),
+    (r"\bhead of\b|\bhead\b", "Head."),
     (r"\bchief\b", "Chief"),
 ]
 PHRASES = [
