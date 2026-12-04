@@ -112,6 +112,7 @@ cd mcp-server
 npm install
 npx wrangler deploy
 ```
+After an update, start a **new chat** in Claude: a chat that was already open keeps the old list of tools.
 Their `wrangler.jsonc` edits are local settings: they should not commit them.
 
 ## Working on the code

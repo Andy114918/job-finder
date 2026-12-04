@@ -138,6 +138,7 @@ Recommended extra connectors: **Gmail** (send and track emails), **Google Drive*
 cd job-finder && git pull
 cd mcp-server && npm install && npx wrangler deploy
 ```
+After an update, start a **new chat** in Claude: a chat that was already open keeps the old list of tools.
 Your `wrangler.jsonc` edits are your personal settings: don't commit them.
 
 ### Troubleshooting
