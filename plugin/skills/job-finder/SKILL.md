@@ -6,7 +6,7 @@ description: Set up a job search and find fresh US job postings that match the u
 # Job Finder: search
 
 This skill drives the **job-finder** connector (the user's private MCP server). Its tools:
-`get_profile`, `save_profile`, `search_jobs`, `get_job_details`, `check_already_applied`,
+`get_profile`, `save_profile`, `search_jobs`, `get_job_details`, `read_job_page`, `check_already_applied`,
 `log_application`, `update_application`, `list_applications`, `import_applications`,
 `followups_due`, `feed_status`.
 
@@ -53,6 +53,9 @@ Never ask for or store passwords, SSNs, bank details or ID numbers.
    picks. This keeps token use low.
 4. If the response has a `note` about scanning only the newest postings, mention it and offer a
    narrower search (fewer days or roles).
+
+5. When the user shares a link to a posting, call `read_job_page` with it. Don't use a web scraper or another
+   fetch tool first. If it says the site doesn't allow reading (LinkedIn, Indeed), ask for the pasted text.
 
 ## 3. Show results
 

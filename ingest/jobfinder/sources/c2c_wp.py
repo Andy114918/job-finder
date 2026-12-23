@@ -8,7 +8,6 @@ the post page, so we open each *new* post once and remember it afterwards.
 from __future__ import annotations
 
 import html
-import json
 import re
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
@@ -17,10 +16,10 @@ from typing import Iterable
 from urllib.parse import unquote
 
 from ..http import HttpLike
+from ..jobposting import extract_jobposting
 from ..models import Job, employment_type
 from ..text import extract_emails, html_to_text
 
-_JSONLD_RE = re.compile(r'<script[^>]+type="application/ld\+json"[^>]*>(.*?)</script>', re.S | re.I)
 _APP_EMAIL_RE = re.compile(r'class="job_application_email"[^>]*href="mailto:([^"?]+)(?:\?subject=([^"]*))?"', re.I)
 _APP_EMAIL_RE2 = re.compile(r'href="mailto:([^"?]+)(?:\?subject=([^"]*))?"[^>]*class="job_application_email"', re.I)
 _APP_URL_RE = re.compile(r'<div class="job_application[^"]*">.*?<a[^>]+href="(https?://[^"]+)"', re.S | re.I)
@@ -56,38 +55,16 @@ def _iso(pubdate: str) -> str:
         return ""
 
 
-def _find_jobposting(obj) -> dict | None:
-    if isinstance(obj, dict):
-        if obj.get("@type") == "JobPosting":
-            return obj
-        for v in obj.values():
-            found = _find_jobposting(v)
-            if found:
-                return found
-    elif isinstance(obj, list):
-        for v in obj:
-            found = _find_jobposting(v)
-            if found:
-                return found
-    return None
-
-
 def parse_post_page(page_html: str) -> dict:
     """Pull description, dates, email and apply link from a job post page."""
     out: dict = {}
-    for block in _JSONLD_RE.findall(page_html):
-        try:
-            data = json.loads(block)
-        except ValueError:
-            continue
-        jp = _find_jobposting(data)
-        if jp:
-            out["description"] = html_to_text(jp.get("description", ""))
-            out["date_posted"] = jp.get("datePosted", "")
-            org = jp.get("hiringOrganization") or {}
-            if isinstance(org, dict):
-                out["company"] = org.get("name", "")
-            break
+    jp = extract_jobposting(page_html)
+    if jp:
+        out["description"] = html_to_text(jp.get("description", ""))
+        out["date_posted"] = jp.get("datePosted", "")
+        org = jp.get("hiringOrganization") or {}
+        if isinstance(org, dict):
+            out["company"] = org.get("name", "")
     if not out.get("description"):
         m = _DESC_RE.search(page_html)
         if m:

@@ -13,7 +13,7 @@ from .cluster import assign_clusters
 from .http import Http, HttpLike
 from .models import Job
 from .publish import write_site
-from .sources import ATS_ADAPTERS, WPJobBoard
+from .sources import ATS_ADAPTERS, CareerSite, WPJobBoard
 
 
 def load_previous_c2c(http: HttpLike, previous_feed_url: str | None, local_state: Path | None) -> list[Job]:
@@ -75,6 +75,43 @@ def collect(config: dict, http: HttpLike, *, now: datetime, previous: list[Job])
     return list(jobs.values()), stats
 
 
+def load_career_state(http: HttpLike, previous_feed_url: str | None, local_state: Path | None) -> dict:
+    """What the career-site crawler saw on earlier runs, by site key."""
+    data = None
+    if local_state:
+        path = local_state.with_name("career_sites.json")
+        data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    elif previous_feed_url:
+        data = http.get_json(previous_feed_url.rstrip("/") + "/state/career_sites.json")
+    return data if isinstance(data, dict) else {}
+
+
+def crawl_career_sites(config: dict, http: HttpLike, *, now: datetime, state: dict) -> tuple[list[Job], dict[str, int], dict]:
+    """Returns (jobs, jobs per site, state to save for the next run)."""
+    if not config.get("career_sites_file"):
+        return [], {}, {}
+    path = Path(config["_config_dir"]) / config["career_sites_file"]
+    since = now - timedelta(days=int(config.get("window_days", 30)))
+    agent = config.get("user_agent", "job-finder").split("/")[0]
+    jobs: list[Job] = []
+    stats: dict[str, int] = {}
+    new_state: dict = {}
+    for cfg in yaml.safe_load(path.read_text()) or []:
+        site = CareerSite(cfg, agent, state.get(CareerSite.key_for(cfg)))
+        try:
+            n = site.crawl(http, now=now, since=since, max_pages=int(config.get("career_pages_per_run", 40)),
+                           recheck_days=int(config.get("career_recheck_days", 3)),
+                           tech_only=bool(config.get("ats_tech_roles_only", True)))
+            print(f"careers/{site.key}: {n['new']} new, {n['closed']} closed, {len(site.jobs)} in feed "
+                  f"({n['opened']} pages opened, {n['waiting']} waiting)")
+        except Exception as exc:  # one odd site must not stop the whole feed
+            print(f"  ! careers/{site.key}: {exc.__class__.__name__}: {exc}")
+        jobs += site.jobs.values()
+        stats[f"careers/{site.key}"] = len(site.jobs)
+        new_state[site.key] = site.state()
+    return jobs, stats, new_state
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", required=True, type=Path)
@@ -91,8 +128,13 @@ def main(argv: list[str] | None = None) -> None:
     previous = load_previous_c2c(http, args.previous_feed, args.state)
     print(f"reusing {len(previous)} previously parsed C2C posts")
     jobs, stats = collect(config, http, now=now, previous=previous)
+    career_jobs, career_stats, career_state = crawl_career_sites(
+        config, http, now=now, state=load_career_state(http, args.previous_feed, args.state))
+    jobs += career_jobs
+    stats |= career_stats
     n_clusters = assign_clusters(jobs)
-    meta = write_site(jobs, args.out, window_days=int(config.get("window_days", 30)), sources_ok=stats)
+    meta = write_site(jobs, args.out, window_days=int(config.get("window_days", 30)), sources_ok=stats,
+                      career_state=career_state)
     print(f"published {meta['total_jobs']} jobs in {n_clusters} requirement groups -> {args.out}")
 
 

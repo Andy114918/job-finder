@@ -1,0 +1,23 @@
+# Company career sites read by our own crawler (jobfinder/sources/career_site.py).
+#
+# Use this for companies that are not on Greenhouse, Lever or Ashby. It works when the site
+#   1. allows crawling in robots.txt (checked again on every run),
+#   2. has a sitemap that lists its job pages, and
+#   3. puts schema.org JobPosting data in the page (Workday does, and most sites on Google for Jobs).
+#
+# Workday: open the company's job list and copy the address up to the site name, without
+# the language part: https://<company>.wd5.myworkdayjobs.com/<site>
+# Other sites: also give `sitemap:` if it is not at <url>/siteMap.xml.
+#
+# Try one before adding it:
+#   cd ingest && python -m jobfinder.crawl_check "Company" https://company.wd5.myworkdayjobs.com/site
+#
+# robots.txt allowed each of these on 2026-12-23.
+- {name: NVIDIA, url: "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite"}
+- {name: Abbott, url: "https://abbott.wd5.myworkdayjobs.com/abbottcareers"}
+- {name: U.S. Bank, url: "https://usbank.wd1.myworkdayjobs.com/US_Bank_Careers"}
+- {name: Salesforce, url: "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site"}
+- {name: Northern Trust, url: "https://ntrs.wd1.myworkdayjobs.com/northerntrust"}
+- {name: Mastercard, url: "https://mastercard.wd1.myworkdayjobs.com/CorporateCareers"}
+- {name: CVS Health, url: "https://cvshealth.wd1.myworkdayjobs.com/CVS_Health_Careers"}
+- {name: Adobe, url: "https://adobe.wd5.myworkdayjobs.com/external_experienced"}

@@ -70,7 +70,7 @@ export function emptyAppliedIndex(): AppliedIndex {
 export function atsBoard(jobId: string | null | undefined): string | null {
 	if (!jobId) return null;
 	const parts = jobId.split(":");
-	return parts.length >= 3 && (parts[0] === "greenhouse" || parts[0] === "lever" || parts[0] === "ashby")
+	return parts.length >= 3 && (parts[0] === "greenhouse" || parts[0] === "lever" || parts[0] === "ashby" || parts[0] === "careers")
 		? `${parts[0]}:${parts[1]}`
 		: null;
 }

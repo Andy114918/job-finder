@@ -47,7 +47,7 @@ describe("MCP tools", () => {
 		const { tools } = await client.listTools();
 		expect(tools.map((t) => t.name).sort()).toEqual([
 			"check_already_applied", "feed_status", "followups_due", "get_job_details", "get_profile",
-			"import_applications", "list_applications", "log_application", "remember_skills", "save_profile", "search_jobs",
+			"import_applications", "list_applications", "log_application", "read_job_page", "remember_skills", "save_profile", "search_jobs",
 			"update_application",
 		]);
 		const search = tools.find((t) => t.name === "search_jobs")!;
