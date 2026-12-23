@@ -56,7 +56,7 @@ Install anything missing with `pip install python-docx pypdf pymupdf pdf2docx`. 
 
 ## Step 2: Read the job
 
-From the posting (job-finder `get_job_details`, a link, pasted text or a file) take: company (the hiring client if
+From the posting (job-finder `get_job_details`, a link read with `read_job_page`, pasted text or a file) take: company (the hiring client if
 a staffing firm names one; otherwise the posting company), the exact job title, required and preferred skills in
 the posting's own spelling, domain (healthcare, finance...). Write `keywords.json`:
 

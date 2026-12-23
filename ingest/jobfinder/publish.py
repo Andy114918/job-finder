@@ -5,6 +5,7 @@ Layout (all JSON):
   index/<family>/<YYYY-MM-DD>.json  compact rows for search, one file per family per day
   jobs/<xx>.json                 full job records, bucketed by sha1(id)[:2]
   state/c2c_jobs.json            C2C posts already parsed (read back by the next run)
+  state/career_sites.json        career-site links already opened, and their jobs (same)
 
 The MCP server runs on Cloudflare's free plan, which allows ~10 ms of CPU per
 request, so it must never parse one big file. Small shards keep every lookup cheap.
@@ -33,7 +34,8 @@ def _dump(path: Path, obj) -> None:
     path.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
-def write_site(jobs: list[Job], out_dir: Path, *, window_days: int, sources_ok: dict[str, int]) -> dict:
+def write_site(jobs: list[Job], out_dir: Path, *, window_days: int, sources_ok: dict[str, int],
+               career_state: dict | None = None) -> dict:
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)
@@ -57,6 +59,9 @@ def write_site(jobs: list[Job], out_dir: Path, *, window_days: int, sources_ok: 
 
     c2c = [j.to_dict() for j in jobs if j.source_kind == "c2c_board"]
     _dump(out_dir / "state" / "c2c_jobs.json", c2c)
+
+    if career_state:
+        _dump(out_dir / "state" / "career_sites.json", career_state)
 
     meta = {
         "schema": SCHEMA_VERSION,

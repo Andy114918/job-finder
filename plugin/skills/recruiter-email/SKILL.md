@@ -44,7 +44,7 @@ confirm.
 
 ## Step 2: Read the posting
 
-From `get_job_details`, a pasted post, a link, a screenshot or a recruiter message, note:
+From `get_job_details`, a pasted post, a link (`read_job_page`), a screenshot or a recruiter message, note:
 - Recipient name (first name for the greeting) and email address. If there is no email, say so and offer a
   LinkedIn message (under 300 characters) instead. Never guess an address.
 - Company (the client if named), exact role title, req/job ID, location.

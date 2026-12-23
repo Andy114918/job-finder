@@ -2,7 +2,8 @@
 
 **Find fresh US job postings that fit your resume, skip the ones you already applied to, and let Claude prepare the applications, all inside your own Claude account.**
 
-- Collects **C2C / contract** posts (corptocorp.org, recruut.com) and **full-time** roles from company career boards (Greenhouse, Lever, Ashby) every hour.
+- Collects **C2C / contract** posts (corptocorp.org, recruut.com) and **full-time** roles from company career boards (Greenhouse, Lever, Ashby) and career sites (Workday and others) every hour.
+- Reads any job link you share (`read_job_page`), using its own crawler: no paid scraping service.
 - Filters by your roles, visa, job type (full-time, W2, C2C), pay floor and locations.
 - Knows what you already applied to, **including the same client requirement reposted by other vendors**, so you don't double-submit.
 - Claude tailors your resume, drafts recruiter emails and sends them from your Gmail **only after you approve**, and helps fill company application forms in your browser.
@@ -20,6 +21,7 @@ flowchart LR
   end
   S1["C2C boards<br/>RSS feeds"] --> A
   S2["Greenhouse / Lever / Ashby<br/>public JSON APIs"] --> A
+  S3["Career sites<br/>sitemap + JobPosting data"] --> A
   subgraph CF["Your Cloudflare account (private, free)"]
     M["job-finder MCP server<br/>mcp-server/"] --- D[("D1: your profile<br/>+ applications")]
   end
@@ -166,6 +168,9 @@ More detail: [AGENTS.md](AGENTS.md).
 ### Add sources
 
 - **Company boards:** add `{name, ats, board}` to `config/companies.yml`. Run **Actions → Discover company boards** to find more from the Common Crawl index.
+- **Career sites (Workday and custom):** add `{name, url}` to `config/career_sites.yml`. Test it first:
+  `cd ingest && python -m jobfinder.crawl_check "Company" https://company.wd5.myworkdayjobs.com/site`.
+  The crawler obeys robots.txt, opens each posting once, re-checks it every few days and drops it when it closes.
 - **C2C boards:** any WordPress site running WP Job Manager publishes `/?feed=job_feed`. Add it to `config/sources.yml` **only if its robots.txt allows crawling**. Sites that block AI crawlers (e.g. TechFetch) are left out on purpose.
 - Not supported on purpose: LinkedIn scraping (against LinkedIn's terms; risks your account), and logging in anywhere on a user's behalf.
 
@@ -176,6 +181,7 @@ meta.json                          build time, counts, which shards exist
 index/<family>/<YYYY-MM-DD>.json   compact rows for search (data, ai_ml, software, cloud_devops, ...)
 jobs/<xx>.json                     full postings, bucketed by sha1(job id)[:2]
 state/c2c_jobs.json                already-parsed C2C posts, so the next run doesn't re-open them
+state/career_sites.json            career-site links already opened, and their jobs
 ```
 
 Shards are small because Cloudflare's free plan gives each request about 10 ms of CPU.
@@ -207,7 +213,7 @@ The algorithm is implemented in Python (`ingest/jobfinder/fingerprint.py`) and T
   companies, wide searches get close to the limit: the server scans at most the newest 3,000 postings
   and says so. Narrower searches (fewer days or roles) or Cloudflare's paid Workers plan remove the limit.
 - **Feed freshness.** GitHub may delay scheduled runs at busy times, so "hourly" is approximate.
-- **Coverage.** Big companies on Workday or their own career sites are not in the feed yet. Use the
+- **Coverage.** Only the career sites listed in `config/career_sites.yml` are crawled. Use the
   Indeed / Dice / ZipRecruiter connectors alongside it.
 - **Keyword rules.** Visa, contract-terms and pay detection are pattern-based. Read the posting before
   relying on them.

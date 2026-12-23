@@ -25,3 +25,8 @@ c2c_boards:
 # Company career boards (Greenhouse / Lever / Ashby). Only tech roles in the US are kept.
 companies_file: companies.yml
 ats_tech_roles_only: true
+
+# Career sites read by our own crawler (Workday and custom sites). See career_sites.yml.
+career_sites_file: career_sites.yml
+career_pages_per_run: 40 # most job pages to open per company per run; the rest wait for the next run
+career_recheck_days: 3 # re-open a posting this often to see whether it closed
