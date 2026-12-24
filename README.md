@@ -1,13 +1,30 @@
 # job-finder
 
+![Demo: a search on sample data, then reposts of the same job disappear after you apply](docs/demo.gif)
+
 **Find fresh US job postings that fit your resume, skip the ones you already applied to, and let Claude prepare the applications, all inside your own Claude account.**
 
-- Collects **C2C / contract** posts (corptocorp.org, recruut.com) and **full-time** roles from company career boards (Greenhouse, Lever, Ashby) every hour.
+- Collects **C2C / contract** posts (corptocorp.org) and **full-time** roles from company career boards (Greenhouse, Lever, Ashby) every hour.
 - Filters by your roles, visa, job type (full-time, W2, C2C), pay floor and locations.
 - Knows what you already applied to, **including the same client requirement reposted by other vendors**, so you don't double-submit.
 - Claude tailors your resume, drafts recruiter emails and sends them from your Gmail **only after you approve**, and helps fill company application forms in your browser.
 
 Free to run: GitHub (code + hourly job feed) and Cloudflare Workers' free plan (your private server). The only thing you pay for is your own Claude plan.
+
+**Live job feed:** [andy114918.github.io/job-finder/meta.json](https://andy114918.github.io/job-finder/meta.json) (rebuilt hourly)
+
+## Quickstart: try it in 5 minutes
+
+No accounts needed. This runs the real search and duplicate checks on sample postings, on your computer. You need **Node.js 22+** and **Git**.
+
+```bash
+git clone https://github.com/Andy114918/job-finder.git
+cd job-finder/mcp-server
+npm install
+npm run demo
+```
+
+Ready to search live jobs from Claude? [Set up your own server](#use-it-job-seekers) (about 15 minutes).
 
 ---
 
